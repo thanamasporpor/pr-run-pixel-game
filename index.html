@@ -2,23 +2,23 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PR! RUNNER : วิ่งฝ่ากองงานด่วน (16-Bit Edition)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PR! RUNNER : วิ่งฝ่ากองงานด่วน (16-Bit Pixel Edition)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-dark: #141122;
-      --panel-bg: rgba(24, 20, 42, 0.94);
-      --border-gold: #f59e0b;
-      --border-light: #fde68a;
-      --accent-green: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-red: #ef4444;
-      --accent-cyan: #38bdf8;
-      --text-main: #f8fafc;
-      --text-muted: #cbd5e1;
+      --bg-dark: #120f24;
+      --panel-bg: rgba(20, 17, 38, 0.96);
+      --card-inner: rgba(13, 19, 36, 0.9);
+      --gold: #f59e0b;
+      --gold-light: #fde047;
+      --green: #10b981;
+      --cyan: #38bdf8;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
     }
 
     * {
@@ -30,35 +30,37 @@
       -webkit-touch-callout: none;
     }
 
-    body {
-      background: radial-gradient(circle at center, #262042 0%, #0f0c1a 100%);
-      color: var(--text-main);
-      font-family: 'Prompt', sans-serif;
+    html, body {
+      width: 100%;
       height: 100dvh;
-      width: 100vw;
       overflow: hidden;
+      background: #0b0916;
+      color: var(--text);
+      font-family: 'Prompt', sans-serif;
       display: flex;
       align-items: center;
       justify-content: center;
+      touch-action: none;
     }
 
-    #game-container {
+    #game-shell {
       position: relative;
       width: 100%;
-      max-width: 920px;
       height: 100dvh;
-      max-height: 540px;
+      max-width: 920px;
+      max-height: 560px;
       background: #fef3c7;
-      border: 3px solid var(--border-gold);
-      box-shadow: 0 0 0 3px #1e1b4b, 0 20px 50px rgba(0, 0, 0, 0.75);
+      border: 3px solid var(--gold);
+      box-shadow: 0 0 0 3px #1e1b4b, 0 18px 45px rgba(0, 0, 0, 0.85);
       overflow: hidden;
     }
 
     @media (max-width: 768px) {
-      #game-container {
+      #game-shell {
         max-width: 100%;
         max-height: 100dvh;
         border: none;
+        box-shadow: none;
       }
     }
 
@@ -67,18 +69,25 @@
       width: 100%;
       height: 100%;
       image-rendering: pixelated;
+      image-rendering: crisp-edges;
     }
 
-    /* ===== HUD (แถบสถานะระหว่างเล่น) ===== */
+    /* ===== PIXEL BORDER UTILITY ===== */
+    .pixel-box {
+      border: 2px solid var(--gold);
+      box-shadow: inset 0 0 0 2px #1e1b4b, 0 4px 0 #090714;
+    }
+
+    /* ===== IN-GAME HUD ===== */
     #hud {
       position: absolute;
-      top: 8px;
-      left: 10px;
-      right: 10px;
+      top: max(8px, env(safe-area-inset-top));
+      left: 8px;
+      right: 8px;
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      gap: 8px;
+      gap: 6px;
       z-index: 15;
       pointer-events: none;
     }
@@ -86,33 +95,31 @@
     .hud-left {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-width: 52%;
+      gap: 4px;
+      max-width: 54%;
     }
 
-    .energy-wrap {
-      background: rgba(15, 23, 42, 0.82);
+    .energy-box {
+      background: rgba(15, 23, 42, 0.88);
       border: 2px solid #fff;
-      border-radius: 999px;
-      padding: 3px 8px;
+      padding: 3px 6px;
       display: flex;
       align-items: center;
-      gap: 6px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      gap: 5px;
     }
 
-    .energy-label {
-      font-size: 11px;
+    .energy-txt {
+      font-size: 10px;
       font-weight: 700;
-      color: #fde047;
+      color: var(--gold-light);
       white-space: nowrap;
     }
 
-    .energy-bar-bg {
-      width: 120px;
-      height: 10px;
-      background: #334155;
-      border-radius: 999px;
+    .energy-track {
+      width: 96px;
+      height: 9px;
+      background: #1e293b;
+      border: 1px solid #475569;
       overflow: hidden;
     }
 
@@ -120,70 +127,71 @@
       width: 100%;
       height: 100%;
       background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
-      transition: width 0.1s linear;
+      transition: width 0.08s linear;
     }
 
-    .stage-pill {
-      align-self: flex-start;
-      background: rgba(15, 23, 42, 0.8);
-      border: 1.5px solid var(--border-amber, #f59e0b);
+    .hud-sub-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .mini-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid var(--gold);
       color: #fef08a;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 600;
-      padding: 2px 9px;
-      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .mini-pill.target {
+      border-color: var(--cyan);
+      color: #bae6fd;
     }
 
     .hud-right {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       pointer-events: auto;
       flex-wrap: wrap;
       justify-content: flex-end;
     }
 
-    .score-box {
-      background: rgba(15, 23, 42, 0.85);
-      border: 2px solid #38bdf8;
-      border-radius: 8px;
-      padding: 3px 10px;
-      font-family: 'Press Start 2P', 'Prompt', monospace;
-      font-size: 11px;
+    .score-pill {
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid var(--cyan);
+      padding: 4px 8px;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
       color: #fff;
-      text-shadow: 1px 1px 0 #000;
     }
 
     .hud-btn {
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(15, 23, 42, 0.88);
       color: #fff;
-      border: 1.5px solid rgba(255, 255, 255, 0.65);
-      border-radius: 8px;
-      padding: 4px 8px;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      padding: 4px 7px;
       font-family: 'Prompt', sans-serif;
       font-size: 11px;
       font-weight: 600;
       cursor: pointer;
-      transition: transform 0.1s, background 0.15s;
-    }
-
-    .hud-btn:hover {
-      background: rgba(30, 41, 59, 0.95);
     }
 
     .hud-btn:active {
-      transform: scale(0.94);
+      transform: scale(0.92);
     }
 
-    .hud-btn.home-btn {
-      background: rgba(220, 38, 38, 0.85);
+    .hud-btn.home {
+      background: rgba(185, 28, 28, 0.9);
       border-color: #fecaca;
     }
 
-    /* ===== ปุ่มควบคุมขนาดกะทัดรัด (ไม่บดบังจอ) ===== */
+    /* ===== COMPACT MOBILE TOUCH CONTROLS ===== */
     #touch-controls {
       position: absolute;
-      bottom: 10px;
+      bottom: max(12px, env(safe-area-inset-bottom));
       left: 14px;
       right: 14px;
       display: flex;
@@ -197,193 +205,208 @@
       display: none !important;
     }
 
-    .ctrl-btn {
+    .ctrl-pad {
       pointer-events: auto;
-      width: 52px;
-      height: 52px;
+      width: 48px;
+      height: 48px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.72);
       color: #fff;
-      font-family: 'Prompt', sans-serif;
-      font-size: 10px;
-      font-weight: 700;
-      line-height: 1.1;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      line-height: 1.35;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      backdrop-filter: blur(2px);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-      touch-action: manipulation;
-      transition: transform 0.08s, opacity 0.15s;
-      opacity: 0.78;
+      opacity: 0.75;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.06s, opacity 0.1s;
     }
 
-    .ctrl-btn:active, .ctrl-btn.pressed {
-      transform: scale(0.9);
+    .ctrl-pad:active, .ctrl-pad.active {
+      transform: scale(0.88);
       opacity: 1;
     }
 
     #btn-jump {
-      background: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.58);
     }
 
     #btn-slide {
-      background: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.58);
     }
 
-    /* ===== หน้าจอเริ่มต้น + LIVE DASHBOARD ===== */
-    .overlay-screen {
+    /* ===== OVERLAY SCREENS (HOME & REALTIME DASHBOARD) ===== */
+    .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(17, 14, 34, 0.91);
-      backdrop-filter: blur(4px);
+      background: rgba(13, 10, 28, 0.93);
       z-index: 30;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
       overflow-y: auto;
+      touch-action: pan-y;
     }
 
-    .overlay-screen.hidden {
+    .overlay.hidden {
       display: none !important;
     }
 
-    .start-grid {
+    /* Mobile Tab Switcher (Visible on Portrait / Small Screens) */
+    .mobile-tabs {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      background: #1e293b;
+      border: 2px solid #475569;
+      color: #cbd5e1;
+      padding: 8px 6px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tab-btn.active {
+      background: #312e81;
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+
+    .home-layout {
       width: 100%;
-      max-width: 840px;
+      max-width: 860px;
+      margin: auto;
       display: grid;
-      grid-template-columns: 1.05fr 1fr;
-      gap: 14px;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 12px;
       align-items: stretch;
     }
 
     @media (max-width: 720px) {
-      .overlay-screen {
-        align-items: flex-start;
-        padding: 10px;
+      .mobile-tabs {
+        display: grid;
       }
-      .start-grid {
+      .home-layout {
         grid-template-columns: 1fr;
-        gap: 10px;
+        margin-top: 0;
+      }
+      .pane-hidden-mobile {
+        display: none !important;
       }
     }
 
-    .card-box {
+    .panel {
       background: var(--panel-bg);
-      border: 2px solid var(--border-gold);
-      border-radius: 14px;
       padding: 14px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
     }
 
-    .badge-16bit {
+    .pixel-tag {
       display: inline-block;
-      background: #f59e0b;
+      background: var(--gold);
       color: #1e1b4b;
       font-family: 'Press Start 2P', monospace;
-      font-size: 9px;
-      padding: 4px 8px;
-      border-radius: 4px;
+      font-size: 8px;
+      padding: 4px 7px;
       margin-bottom: 6px;
       align-self: flex-start;
     }
 
-    .game-title {
-      font-size: 20px;
+    .title-main {
+      font-size: 19px;
       font-weight: 700;
-      color: #fde047;
+      color: var(--gold-light);
       text-shadow: 2px 2px 0 #78350f;
-      line-height: 1.25;
       margin-bottom: 4px;
     }
 
-    .game-subtitle {
+    .subtitle-main {
       font-size: 12px;
-      color: var(--text-muted);
+      color: #cbd5e1;
       margin-bottom: 10px;
+      line-height: 1.4;
     }
 
-    .preview-strip {
-      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 70%, #92400e 70%, #78350f 100%);
+    .sprite-showcase {
+      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 68%, #92400e 68%, #78350f 100%);
       border: 2px solid #fff;
-      border-radius: 10px;
-      height: 76px;
+      height: 74px;
       margin-bottom: 10px;
       display: flex;
       align-items: center;
       justify-content: space-around;
-      padding: 0 10px;
-      position: relative;
-      overflow: hidden;
+      padding: 0 8px;
     }
 
-    .preview-tag {
-      background: rgba(15, 23, 42, 0.82);
-      color: #fff;
+    .showcase-chip {
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid var(--gold-light);
+      padding: 4px 7px;
       font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid #fde047;
+      color: #fff;
     }
 
-    .input-group {
-      margin-bottom: 10px;
-    }
-
-    .input-group label {
+    .field-label {
       display: block;
       font-size: 12px;
+      font-weight: 600;
       color: #fde68a;
       margin-bottom: 4px;
-      font-weight: 600;
     }
 
-    .input-group input {
+    .pixel-input {
       width: 100%;
-      padding: 8px 12px;
-      border-radius: 8px;
+      padding: 9px 10px;
+      background: #090d16;
       border: 2px solid #64748b;
-      background: #0f172a;
       color: #fff;
       font-family: 'Prompt', sans-serif;
       font-size: 14px;
       outline: none;
+      margin-bottom: 10px;
     }
 
-    .input-group input:focus {
-      border-color: var(--border-gold);
+    .pixel-input:focus {
+      border-color: var(--gold);
     }
 
-    .btn-primary {
+    .btn-play {
       width: 100%;
-      padding: 11px;
-      border: none;
-      border-radius: 10px;
-      background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+      padding: 12px;
+      background: #10b981;
+      border: 2px solid #a7f3d0;
+      box-shadow: 0 4px 0 #064e3b;
       color: #fff;
       font-family: 'Prompt', sans-serif;
       font-size: 16px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 4px 0 #064e3b;
-      transition: transform 0.1s;
     }
 
-    .btn-primary:active {
+    .btn-play:active {
       transform: translateY(3px);
       box-shadow: 0 1px 0 #064e3b;
     }
 
-    .how-to-mini {
+    .rules-grid {
       margin-top: 10px;
       padding-top: 8px;
-      border-top: 1px dashed rgba(255,255,255,0.2);
+      border-top: 1px dashed rgba(255, 255, 255, 0.22);
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
@@ -391,166 +414,174 @@
       color: #e2e8f0;
     }
 
-    /* ===== DASHBOARD PANEL ===== */
-    .dash-header {
+    /* ===== REALTIME DASHBOARD ===== */
+    .dash-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
       gap: 6px;
+      margin-bottom: 6px;
     }
 
-    .dash-title {
+    .dash-heading {
       font-size: 14px;
       font-weight: 700;
-      color: #38bdf8;
+      color: var(--cyan);
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
-    .sync-badge {
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       font-size: 10px;
       padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.2);
-      border: 1px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid var(--gold);
       color: #fde68a;
     }
 
-    .sync-badge.online {
+    .live-pill.online {
       background: rgba(16, 185, 129, 0.2);
-      border-color: #10b981;
+      border-color: var(--green);
       color: #6ee7b7;
     }
 
-    .dash-actions {
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulseDot 1.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .dash-meta {
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 8px;
       display: flex;
-      gap: 4px;
+      justify-content: space-between;
     }
 
-    .icon-btn {
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #fff;
-      border-radius: 6px;
-      padding: 3px 7px;
-      font-size: 11px;
-      cursor: pointer;
-    }
-
-    .stats-row {
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
       margin-bottom: 8px;
     }
 
-    .stat-card {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 6px 4px;
+    .kpi-card {
+      background: var(--card-inner);
+      border: 1.5px solid #334155;
+      padding: 6px 3px;
       text-align: center;
     }
 
-    .stat-val {
-      font-size: 14px;
+    .kpi-num {
+      font-size: 13px;
       font-weight: 700;
-      color: #fde047;
+      color: var(--gold-light);
     }
 
-    .stat-lbl {
-      font-size: 10px;
-      color: #94a3b8;
+    .kpi-lbl {
+      font-size: 9px;
+      color: var(--muted);
     }
 
-    .lb-container {
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 6px;
-      flex: 1;
-      max-height: 215px;
+    .lb-box {
+      background: var(--card-inner);
+      border: 1.5px solid #334155;
+      padding: 4px 6px;
+      max-height: 235px;
       overflow-y: auto;
+      flex: 1;
     }
 
-    .lb-row {
+    .lb-item {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      padding: 5px 6px;
-      border-bottom: 1px solid rgba(255,255,255,0.07);
+      justify-content: space-between;
+      padding: 6px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 12px;
+      gap: 6px;
     }
 
-    .lb-row:last-child {
+    .lb-item:last-child {
       border-bottom: none;
+    }
+
+    .lb-item.highlight {
+      background: rgba(56, 189, 248, 0.14);
     }
 
     .lb-rank {
       width: 26px;
       font-weight: 700;
-      color: #f59e0b;
+      color: var(--gold);
+      flex-shrink: 0;
+    }
+
+    .lb-info {
+      flex: 1;
+      min-width: 0;
     }
 
     .lb-name {
-      flex: 1;
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      padding-right: 6px;
     }
 
-    .lb-stage {
+    .lb-sub {
       font-size: 10px;
-      color: #94a3b8;
-      margin-right: 8px;
+      color: var(--muted);
     }
 
-    .lb-score {
-      font-weight: 700;
-      color: #38bdf8;
+    .lb-pts {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      flex-shrink: 0;
     }
 
-    /* ===== GAME OVER & CONFIG MODAL ===== */
-    .modal-card {
+    /* ===== CENTER MODAL (GAME OVER / SETTINGS) ===== */
+    .center-modal {
+      margin: auto;
       width: 100%;
-      max-width: 420px;
+      max-width: 400px;
       background: var(--panel-bg);
-      border: 3px solid var(--border-gold);
-      border-radius: 16px;
       padding: 18px;
       text-align: center;
-      box-shadow: 0 15px 40px rgba(0,0,0,0.7);
     }
 
-    .modal-title {
-      font-size: 20px;
-      font-weight: 700;
-      color: #fde047;
-      margin-bottom: 6px;
-    }
-
-    .final-score {
+    .big-score {
       font-family: 'Press Start 2P', monospace;
       font-size: 22px;
-      color: #38bdf8;
-      margin: 10px 0;
+      color: var(--cyan);
+      margin: 12px 0;
+      text-shadow: 2px 2px 0 #0f172a;
     }
 
-    .modal-btns {
+    .btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
       margin-top: 14px;
     }
 
-    .btn-secondary {
-      padding: 10px;
-      border: 2px solid #cbd5e1;
-      border-radius: 10px;
+    .btn-sec {
+      padding: 11px;
       background: #334155;
+      border: 2px solid #cbd5e1;
       color: #fff;
       font-family: 'Prompt', sans-serif;
       font-size: 14px;
@@ -561,135 +592,149 @@
 </head>
 <body>
 
-<div id="game-container">
+<div id="game-shell">
   <canvas id="game-canvas"></canvas>
 
   <!-- HUD ระหว่างเล่น -->
   <div id="hud" style="display:none;">
     <div class="hud-left">
-      <div class="energy-wrap">
-        <span class="energy-label">⚡ พลังงาน</span>
-        <div class="energy-bar-bg">
+      <div class="energy-box">
+        <span class="energy-txt">⚡ พลัง</span>
+        <div class="energy-track">
           <div id="energy-fill"></div>
         </div>
       </div>
-      <div class="stage-pill" id="stage-badge">ด่าน 1: โถงงานสารบรรณ</div>
+      <div class="hud-sub-pills">
+        <span class="mini-pill" id="hud-stage">ด่าน 1: โถงสารบรรณ</span>
+        <span class="mini-pill target" id="hud-target">👑 อันดับ 1: -</span>
+      </div>
     </div>
 
     <div class="hud-right">
-      <div class="score-box" id="score-display">0</div>
-      <button class="hud-btn" id="btn-toggle-sfx" title="เปิด/ปิดเสียง">🔊</button>
-      <button class="hud-btn" id="btn-toggle-ctrl" title="ซ่อน/แสดงปุ่มกด">🎮</button>
-      <button class="hud-btn home-btn" id="btn-hud-home">🏠 หน้าแรก</button>
+      <div class="score-pill" id="hud-score">0</div>
+      <button class="hud-btn" id="btn-sfx" title="เสียง">🔊</button>
+      <button class="hud-btn" id="btn-ctrl-toggle" title="ซ่อน/แสดงปุ่ม">🎮</button>
+      <button class="hud-btn home" id="btn-hud-home">🏠 หน้าแรก</button>
     </div>
   </div>
 
-  <!-- ปุ่มควบคุมกะทัดรัดแนว Cookie Run -->
+  <!-- ปุ่มควบคุมขนาดกะทัดรัด (ไม่บดบังจอ) -->
   <div id="touch-controls" style="display:none;">
-    <button class="ctrl-btn" id="btn-jump">⬆️<br>JUMP</button>
-    <button class="ctrl-btn" id="btn-slide">⬇️<br>SLIDE</button>
+    <button class="ctrl-pad" id="btn-jump">▲<br>JUMP</button>
+    <button class="ctrl-pad" id="btn-slide">▼<br>SLIDE</button>
   </div>
 
-  <!-- หน้าแรก & Live Dashboard -->
-  <div id="start-screen" class="overlay-screen">
-    <div class="start-grid">
-      <!-- ฝั่งซ้าย: ข้อมูลเกม & เริ่มเล่น -->
-      <div class="card-box">
+  <!-- หน้าแรก & Realtime Dashboard -->
+  <div id="home-screen" class="overlay">
+    <!-- แท็บสลับหน้าสำหรับมือถือแนวตั้ง -->
+    <div class="mobile-tabs">
+      <button class="tab-btn active" id="tab-play">🎮 หน้าเล่นเกม</button>
+      <button class="tab-btn" id="tab-dash">📊 Dashboard สด</button>
+    </div>
+
+    <div class="home-layout">
+      <!-- ฝั่งที่ 1: เริ่มเล่น -->
+      <div class="panel pixel-box" id="pane-play">
         <div>
-          <span class="badge-16bit">16-BIT PIXEL RUNNER</span>
-          <h1 class="game-title">PR! RUNNER : วิ่งฝ่ากองงานด่วน</h1>
-          <p class="game-subtitle">สวมบทบาทข้าราชการชุดกากี ตะลุยด่านเอกสารด่วน เก็บขนมเบรก และซิ่งด้วยกาแฟเย็นเทอร์โบ!</p>
+          <span class="pixel-tag">16-BIT PIXEL RUNNER</span>
+          <h1 class="title-main">PR! RUNNER : วิ่งฝ่ากองงานด่วน</h1>
+          <p class="subtitle-main">ข้าราชการสาวชุดกากีตะลุยด่านเอกสารด่วน กระโดด 2 จังหวะ สไลด์ลอดป้าย และซิ่งด้วยกาแฟเย็นเทอร์โบ!</p>
 
-          <div class="preview-strip">
-            <span class="preview-tag">🧁 ขนมเบรก +พลัง</span>
-            <span class="preview-tag">🥤 กาแฟเย็นเทอร์โบ</span>
-            <span class="preview-tag">📁 หลบแฟ้มด่วน</span>
+          <div class="sprite-showcase">
+            <span class="showcase-chip">🧁 ขนมเบรก +พลัง</span>
+            <span class="showcase-chip">🥤 กาแฟเทอร์โบ</span>
+            <span class="showcase-chip">📜 บันทึกข้อความ</span>
           </div>
 
-          <div class="input-group">
-            <label for="player-name">👤 ชื่อผู้เล่น (แสดงบนตารางอันดับ)</label>
-            <input type="text" id="player-name" maxlength="18" placeholder="พิมพ์ชื่อเล่นหรือฉายาของคุณ..." />
-          </div>
+          <label class="field-label" for="player-name">👤 ชื่อเล่น / ฉายา (แสดงบนตารางอันดับ)</label>
+          <input type="text" id="player-name" class="pixel-input" maxlength="16" placeholder="พิมพ์ชื่อของคุณที่นี่..." />
         </div>
 
         <div>
-          <button class="btn-primary" id="btn-start">▶ เริ่มวิ่งฝ่ากองงาน!</button>
-          <div class="how-to-mini">
-            <div>⬆️ <b>JUMP / Space:</b> โดด 2 จังหวะ</div>
-            <div>⬇️ <b>SLIDE / ลูกศรลง:</b> กดค้างสไลด์</div>
+          <button class="btn-play" id="btn-start">▶ เริ่มวิ่งฝ่ากองงาน!</button>
+          <div class="rules-grid">
+            <div>▲ <b>JUMP / ปัดขึ้น:</b> โดด 2 จังหวะ</div>
+            <div>▼ <b>SLIDE / ปัดลง:</b> กดค้างสไลด์</div>
             <div>🧁 <b>ขนมเบรก:</b> ฟื้นพลังงาน +22%</div>
-            <div>🥤 <b>กาแฟเย็น:</b> พุ่งชน + ดูดไอเทม</div>
+            <div>🥤 <b>กาแฟเย็น:</b> ชนกระเด็น + ดูดของ</div>
           </div>
         </div>
       </div>
 
-      <!-- ฝั่งขวา: Live Dashboard & Leaderboard -->
-      <div class="card-box">
+      <!-- ฝั่งที่ 2: Realtime Score Dashboard -->
+      <div class="panel pixel-box pane-hidden-mobile" id="pane-dash">
         <div>
-          <div class="dash-header">
-            <div class="dash-title">
-              📊 Dashboard อันดับสด
-              <span class="sync-badge" id="sync-status">🟡 โหมดเครื่องนี้</span>
+          <div class="dash-top">
+            <div class="dash-heading">
+              📊 Realtime Dashboard
+              <span class="live-pill" id="live-badge"><span class="live-dot"></span><span id="live-text">ในเครื่อง</span></span>
             </div>
-            <div class="dash-actions">
-              <button class="icon-btn" id="btn-refresh-dash" title="รีเฟรชข้อมูล">🔄</button>
-              <button class="icon-btn" id="btn-open-config" title="ตั้งค่าลิงก์ออนไลน์">⚙️</button>
+            <div>
+              <button class="hud-btn" id="btn-sync-now" title="อัปเดตทันที">🔄</button>
+              <button class="hud-btn" id="btn-settings" title="ตั้งค่า URL ออนไลน์">⚙️</button>
             </div>
           </div>
 
-          <div class="stats-row">
-            <div class="stat-card">
-              <div class="stat-val" id="stat-total-plays">0</div>
-              <div class="stat-lbl">รอบเล่นรวม</div>
+          <div class="dash-meta">
+            <span id="dash-mode-desc">ซิงค์อัตโนมัติทุก 5 วินาที</span>
+            <span id="dash-last-time">อัปเดต: -</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-num" id="kpi-plays">0</div>
+              <div class="kpi-lbl">รอบเล่นรวม</div>
             </div>
-            <div class="stat-card">
-              <div class="stat-val" id="stat-top-score">0</div>
-              <div class="stat-lbl">สูงสุดในตาราง</div>
+            <div class="kpi-card">
+              <div class="kpi-num" id="kpi-top">0</div>
+              <div class="kpi-lbl">อันดับ 1</div>
             </div>
-            <div class="stat-card">
-              <div class="stat-val" id="stat-my-best">0</div>
-              <div class="stat-lbl">สถิติของคุณ</div>
+            <div class="kpi-card">
+              <div class="kpi-num" id="kpi-best">0</div>
+              <div class="kpi-lbl">สถิติของฉัน</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-num" id="kpi-avg">0</div>
+              <div class="kpi-lbl">คะแนนเฉลี่ย</div>
             </div>
           </div>
         </div>
 
-        <div class="lb-container" id="leaderboard-list">
-          <div style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">กำลังโหลดตารางอันดับ...</div>
+        <div class="lb-box" id="lb-list">
+          <div style="text-align:center;color:#94a3b8;font-size:12px;padding:24px;">กำลังโหลดตารางคะแนนสด...</div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- หน้าต่างสรุปผลหลังจบเกม -->
-  <div id="gameover-screen" class="overlay-screen hidden">
-    <div class="modal-card">
-      <span class="badge-16bit">MISSION COMPLETE</span>
-      <h2 class="modal-title">พลังงานหมดแล้ว! พักเบรกแป๊บ ☕</h2>
-      <p id="go-player-summary" style="font-size:13px; color:#cbd5e1;">ผู้เล่น: - | ไปถึง: ด่าน 1</p>
-      <div class="final-score" id="go-final-score">0</div>
-      <p id="go-sync-msg" style="font-size:11px; color:#6ee7b7;">บันทึกคะแนนเรียบร้อย!</p>
+  <!-- หน้าต่างสรุปผลจบเกม -->
+  <div id="gameover-screen" class="overlay hidden">
+    <div class="center-modal pixel-box">
+      <span class="pixel-tag">STAGE CLEAR / BREAK TIME</span>
+      <h2 class="title-main" style="font-size:18px;">พลังงานหมดแล้ว! พักเบรกแป๊บ ☕</h2>
+      <p id="go-detail" style="font-size:12px;color:#cbd5e1;">ผู้เล่น: - | ด่าน 1</p>
+      <div class="big-score" id="go-score">0</div>
+      <p id="go-status" style="font-size:11px;color:#6ee7b7;">กำลังบันทึกคะแนน...</p>
 
-      <div class="modal-btns">
-        <button class="btn-primary" id="btn-restart" style="font-size:14px;">🔄 วิ่งอีกครั้ง</button>
-        <button class="btn-secondary" id="btn-go-home">🏠 หน้าแรก</button>
+      <div class="btn-row">
+        <button class="btn-play" id="btn-restart" style="font-size:14px;">🔄 วิ่งอีกครั้ง</button>
+        <button class="btn-sec" id="btn-go-home">🏠 หน้าแรก</button>
       </div>
     </div>
   </div>
 
-  <!-- หน้าต่างตั้งค่า URL เชื่อมต่อออนไลน์ (Google Apps Script / Firebase) -->
-  <div id="config-screen" class="overlay-screen hidden">
-    <div class="modal-card" style="text-align:left;">
-      <h3 class="modal-title" style="font-size:16px;">⚙️ เชื่อมต่อ Dashboard ออนไลน์</h3>
-      <p style="font-size:12px; color:#cbd5e1; margin-bottom:10px;">
-        วางลิงก์ <b>Google Apps Script Web App URL</b> หรือ <b>Firebase Realtime Database URL</b> เพื่อให้ทุกคนที่เล่นบน GitHub เห็นคะแนนอัปเดตร่วมกัน:
+  <!-- หน้าต่างตั้งค่า URL เชื่อมต่อ Realtime -->
+  <div id="config-screen" class="overlay hidden">
+    <div class="center-modal pixel-box" style="text-align:left;">
+      <h3 class="title-main" style="font-size:15px;">⚙️ เชื่อมต่อ Realtime Database</h3>
+      <p style="font-size:11px;color:#cbd5e1;margin-bottom:8px;line-height:1.45;">
+        วางลิงก์ <b>Firebase Realtime Database URL</b> (อัปเดตทันทีเสี้ยววินาที) หรือ <b>Google Apps Script Web App URL</b> (อัปเดตสดทุก 5 วินาที):
       </p>
-      <div class="input-group">
-        <label for="cloud-url-input">Cloud Endpoint URL</label>
-        <input type="text" id="cloud-url-input" placeholder="https://script.google.com/macros/s/.../exec" />
-      </div>
-      <div class="modal-btns">
-        <button class="btn-primary" id="btn-save-config" style="font-size:13px;">💾 บันทึก & ซิงค์</button>
-        <button class="btn-secondary" id="btn-close-config" style="font-size:13px;">ปิดหน้าต่าง</button>
+      <label class="field-label" for="input-cloud-url">Endpoint URL</label>
+      <input type="text" id="input-cloud-url" class="pixel-input" placeholder="https://...firebasedatabase.app หรือ .../exec" />
+      <div class="btn-row">
+        <button class="btn-play" id="btn-save-url" style="font-size:13px;">💾 บันทึก & เชื่อมต่อ</button>
+        <button class="btn-sec" id="btn-close-url" style="font-size:13px;">ยกเลิก</button>
       </div>
     </div>
   </div>
@@ -698,53 +743,267 @@
 <script>
 /**
  * ============================================================================
- * ตั้งค่าลิงก์ฐานข้อมูลออนไลน์ตรงนี้ก่อนอัปโหลดขึ้น GitHub (เพื่อให้ทุกคนซิงค์อัตโนมัติ)
- * รองรับทั้ง:
- * 1) Google Apps Script Web App URL (เช่น "https://script.google.com/macros/s/xxx/exec")
- * 2) Firebase Realtime Database URL (เช่น "https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app")
+ * วางลิงก์ฐานข้อมูลออนไลน์ตรงนี้ก่อนอัปโหลดขึ้น GitHub (เพื่อให้ทุกคนซิงค์อัตโนมัติ)
+ * - Firebase Realtime Database: "https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app"
+ * - Google Apps Script Web App: "https://script.google.com/macros/s/xxx/exec"
  * ============================================================================
  */
-const DEFAULT_CLOUD_API_URL = "";
+const DEFAULT_CLOUD_URL = "";
 
 (function () {
+  const shell = document.getElementById('game-shell');
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
 
-  // DOM Elements
-  const startScreen = document.getElementById('start-screen');
+  // UI Refs
+  const homeScreen = document.getElementById('home-screen');
   const gameoverScreen = document.getElementById('gameover-screen');
   const configScreen = document.getElementById('config-screen');
   const hud = document.getElementById('hud');
   const touchControls = document.getElementById('touch-controls');
 
   const energyFill = document.getElementById('energy-fill');
-  const stageBadge = document.getElementById('stage-badge');
-  const scoreDisplay = document.getElementById('score-display');
+  const hudStage = document.getElementById('hud-stage');
+  const hudTarget = document.getElementById('hud-target');
+  const hudScore = document.getElementById('hud-score');
   const playerNameInput = document.getElementById('player-name');
 
-  const syncStatusEl = document.getElementById('sync-status');
-  const statTotalPlays = document.getElementById('stat-total-plays');
-  const statTopScore = document.getElementById('stat-top-score');
-  const statMyBest = document.getElementById('stat-my-best');
-  const leaderboardList = document.getElementById('leaderboard-list');
+  const liveBadge = document.getElementById('live-badge');
+  const liveText = document.getElementById('live-text');
+  const dashLastTime = document.getElementById('dash-last-time');
+  const kpiPlays = document.getElementById('kpi-plays');
+  const kpiTop = document.getElementById('kpi-top');
+  const kpiBest = document.getElementById('kpi-best');
+  const kpiAvg = document.getElementById('kpi-avg');
+  const lbList = document.getElementById('lb-list');
 
-  // State & Config
-  const STORAGE_KEYS = {
-    NAME: 'pr_runner_player_name',
-    SCORES: 'pr_runner_local_scores_v2',
-    MY_BEST: 'pr_runner_my_best_v2',
-    CLOUD_URL: 'pr_runner_cloud_url_v2'
+  // Storage Keys
+  const KEYS = {
+    NAME: 'pr16_name',
+    SCORES: 'pr16_scores',
+    BEST: 'pr16_best',
+    URL: 'pr16_cloud_url'
   };
 
-  let cloudUrl = localStorage.getItem(STORAGE_KEYS.CLOUD_URL) || DEFAULT_CLOUD_API_URL;
-  playerNameInput.value = localStorage.getItem(STORAGE_KEYS.NAME) || '';
+  let cloudUrl = localStorage.getItem(KEYS.URL) || DEFAULT_CLOUD_URL;
+  playerNameInput.value = localStorage.getItem(KEYS.NAME) || '';
 
-  // Audio System (Web Audio API Retro Synth)
-  let sfxEnabled = true;
+  // ===== 1. TRUE 16-BIT PIXEL SPRITE GENERATOR =====
+  function buildPixelSprite(palette, rows, pixelScale) {
+    const h = rows.length;
+    const w = rows[0].length;
+    const off = document.createElement('canvas');
+    off.width = w * pixelScale;
+    off.height = h * pixelScale;
+    const octx = off.getContext('2d');
+    octx.imageSmoothingEnabled = false;
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        if (ch !== '.' && palette[ch]) {
+          octx.fillStyle = palette[ch];
+          octx.fillRect(x * pixelScale, y * pixelScale, pixelScale, pixelScale);
+        }
+      }
+    }
+    return off;
+  }
+
+  const PAL = {
+    H: '#1e1b4b', // Dark Hair
+    S: '#fed7aa', // Skin
+    E: '#0f172a', // Eye / Shoe
+    C: '#fdba74', // Cheek
+    K: '#a3874e', // Khaki Shirt
+    D: '#786238', // Khaki Skirt / Shadow
+    B: '#451a03', // Belt / Epaulette
+    W: '#ffffff', // White
+    R: '#ef4444', // Red Garuda / Tag
+    U: '#2563eb', // Blue Folder
+    O: '#f59e0b', // Amber Folder
+    G: '#10b981', // Green Folder
+    P: '#f472b6', // Pink Snack
+    L: '#fbcfe8', // Light Pink
+    Y: '#fde047', // Gold Ribbon
+    A: '#38bdf8', // Ice Blue Straw
+    T: '#78350f'  // Coffee Brown
+  };
+
+  // 16x22 Pixel Civil Servant Sprites (Scale 3 -> 48x66 px)
+  const SPRITES = {
+    run1: buildPixelSprite(PAL, [
+      '....HHHHHH......',
+      '...HHHHHHHH.....',
+      '.HHHHHHHHHHH....',
+      'HHHSSSSSSSSHH...',
+      'HHSSSSSSSSESHH..',
+      '.HSSSSSSSSSS....',
+      '..SSSSSSSSS.....',
+      '...BBBB.BBBB....',
+      '..KKKKKKKKKKK...',
+      '..KKKKKKKKKKK...',
+      '..KKKKKKKKKKK...',
+      '...BBBBBBBBB....',
+      '...DDDDDDDDD....',
+      '...DDDDDDDDD....',
+      '...DDDDDDDDD....',
+      '....SS....SS....',
+      '...SS......SS...',
+      '..EE........EE..',
+      '.EEE........EEE.',
+      '................'
+    ], 3),
+    run2: buildPixelSprite(PAL, [
+      '....HHHHHH......',
+      '...HHHHHHHH.....',
+      '.HHHHHHHHHHH....',
+      'HHHSSSSSSSSHH...',
+      'HHSSSSSSSSESHH..',
+      '.HSSSSSSSSSS....',
+      '..SSSSSSSSS.....',
+      '...BBBB.BBBB....',
+      '..KKKKKKKKKKK...',
+      '..KKKKKKKKKKK...',
+      '..KKKKKKKKKKK...',
+      '...BBBBBBBBB....',
+      '...DDDDDDDDD....',
+      '...DDDDDDDDD....',
+      '...DDDDDDDDD....',
+      '.....SS..SS.....',
+      '.....SS..SS.....',
+      '....EEE..EEE....',
+      '................',
+      '................'
+    ], 3),
+    jump: buildPixelSprite(PAL, [
+      '....HHHHHH......',
+      '...HHHHHHHH.....',
+      '.HHHHHHHHHHH..KK',
+      'HHHSSSSSSSSHH.KK',
+      'HHSSSSSSSSESHHK.',
+      '.HSSSSSSSSSSKK..',
+      '..SSSSSSSSSK....',
+      '...BBBB.BBBB....',
+      '..KKKKKKKKKK....',
+      '..KKKKKKKKKK....',
+      '...BBBBBBBBB....',
+      '...DDDDDDDDD....',
+      '...DDDDDDDDD....',
+      '..SS......SS....',
+      '.EEE......EEE...',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ], 3),
+    slide: buildPixelSprite(PAL, [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '..........HHHHHH',
+      '.........HHHHHHH',
+      '.......HHHHHHHHH',
+      '......HHSSSSSSSH',
+      'EE...DDDDKKKKKKK',
+      'EEE.DDDDDKKKKKKK',
+      'EE.DDDDDDKKKKKKB',
+      '................'
+    ], 3),
+    memo: buildPixelSprite(PAL, [
+      '.WWWWWWWW.',
+      'WWWWWWWWWW',
+      'WWWWRRWWWW',
+      'WWWWRRWWWW',
+      'WWWWWWWWWW',
+      'WWBBBBBBWW',
+      'WWWWWWWWWW',
+      'WWBBBBWWWW',
+      'WWWWWWWWWW',
+      '.WWWWWWWW.'
+    ], 3),
+    snack: buildPixelSprite(PAL, [
+      '....YYYY....',
+      '..YYYYYYYY..',
+      '.LLLLLLLLLL.',
+      'LLLLYYYYLLLL',
+      'PPPPYYYYPPPP',
+      'PPPPYYYYPPPP',
+      'PPPPYYYYPPPP',
+      'PPPPYYYYPPPP',
+      '.PPPPPPPPPP.'
+    ], 3),
+    coffee: buildPixelSprite(PAL, [
+      '.....AA.....',
+      '....AA......',
+      '..WWWWWWWW..',
+      '.WWWWWWWWWW.',
+      '..OOOOOOOO..',
+      '..TTTTTTTT..',
+      '..TTTTTTTT..',
+      '...TTTTTT...',
+      '...TTTTTT...',
+      '....TTTT....'
+    ], 3),
+    folderLow: buildPixelSprite(PAL, [
+      '.OOOOOOOOOOOO.',
+      'OOOWWWWWWWWOOR',
+      'OOOOOOOOOOOOOR',
+      'OOOOOOOOOOOO..',
+      'UUUUUUUUUUUUUU',
+      'UUUWWWWWWWWUUU',
+      'UUUUUUUUUUUUUU',
+      'UUUUUUUUUUUUUU',
+      'GGGGGGGGGGGGGG',
+      'GGGWWWWWWWWGGG',
+      'GGGGGGGGGGGGGG',
+      'GGGGGGGGGGGGGG'
+    ], 4)
+  };
+
+  // ===== 2. DYNAMIC RESPONSIVE PIXEL CANVAS (PORTRAIT & LANDSCAPE) =====
+  let W = 760;
+  let H = 420;
+  let GROUND_Y = 348;
+
+  function resizeCanvas() {
+    const rect = shell.getBoundingClientRect();
+    const cw = Math.max(300, rect.width);
+    const ch = Math.max(360, rect.height);
+    const isPortrait = cw < ch;
+
+    if (isPortrait) {
+      W = 340;
+      H = Math.max(480, Math.min(680, Math.round(W * (ch / cw))));
+      GROUND_Y = H - 86;
+    } else {
+      H = 420;
+      W = Math.max(540, Math.min(860, Math.round(H * (cw / ch))));
+      GROUND_Y = H - 72;
+    }
+
+    canvas.width = W;
+    canvas.height = H;
+    ctx.imageSmoothingEnabled = false;
+
+    if (!gameRunning) {
+      player.y = GROUND_Y;
+      drawScene();
+    }
+  }
+
+  // ===== 3. RETRO CHIPTUNE SFX =====
+  let sfxOn = true;
   let audioCtx = null;
 
-  function playSfx(type) {
-    if (!sfxEnabled) return;
+  function playTone(type) {
+    if (!sfxOn) return;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -752,871 +1011,67 @@ const DEFAULT_CLOUD_API_URL = "";
       const gain = audioCtx.createGain();
       osc.connect(gain);
       gain.connect(audioCtx.destination);
-      const now = audioCtx.currentTime;
+      const t = audioCtx.currentTime;
 
-      if (type === 'jump') {
+      if (type === 'jump' || type === 'djump') {
         osc.type = 'square';
-        osc.frequency.setValueAtTime(280, now);
-        osc.frequency.exponentialRampToValueAtTime(560, now + 0.11);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.start(now); osc.stop(now + 0.12);
-      } else if (type === 'doubleJump') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(420, now);
-        osc.frequency.exponentialRampToValueAtTime(840, now + 0.13);
-        gain.gain.setValueAtTime(0.09, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-        osc.start(now); osc.stop(now + 0.14);
-      } else if (type === 'coin') {
+        const base = type === 'jump' ? 290 : 450;
+        osc.frequency.setValueAtTime(base, t);
+        osc.frequency.exponentialRampToValueAtTime(base * 2, t + 0.11);
+        gain.gain.setValueAtTime(0.07, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        osc.start(t); osc.stop(t + 0.12);
+      } else if (type === 'memo') {
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(740, now);
-        osc.frequency.setValueAtTime(980, now + 0.05);
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-        osc.start(now); osc.stop(now + 0.11);
+        osc.frequency.setValueAtTime(780, t);
+        osc.frequency.setValueAtTime(1040, t + 0.05);
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        osc.start(t); osc.stop(t + 0.11);
       } else if (type === 'snack') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(523, now);
-        osc.frequency.setValueAtTime(659, now + 0.06);
-        osc.frequency.setValueAtTime(784, now + 0.12);
-        gain.gain.setValueAtTime(0.11, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-        osc.start(now); osc.stop(now + 0.22);
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(523, t);
+        osc.frequency.setValueAtTime(659, t + 0.06);
+        osc.frequency.setValueAtTime(784, t + 0.12);
+        gain.gain.setValueAtTime(0.08, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        osc.start(t); osc.stop(t + 0.2);
       } else if (type === 'turbo') {
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, now);
-        osc.frequency.exponentialRampToValueAtTime(1100, now + 0.28);
-        gain.gain.setValueAtTime(0.1, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3);
+        osc.frequency.setValueAtTime(320, t);
+        osc.frequency.exponentialRampToValueAtTime(1180, t + 0.28);
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        osc.start(t); osc.stop(t + 0.3);
       } else if (type === 'hit') {
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(65, now + 0.22);
-        gain.gain.setValueAtTime(0.13, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-        osc.start(now); osc.stop(now + 0.24);
+        osc.frequency.setValueAtTime(160, t);
+        osc.frequency.exponentialRampToValueAtTime(55, t + 0.22);
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.start(t); osc.stop(t + 0.24);
       }
     } catch (e) {}
   }
 
-  // Canvas Logical Resolution (16-Bit Crisp Aspect)
-  const W = 800;
-  const H = 450;
-  canvas.width = W;
-  canvas.height = H;
-  const GROUND_Y = 372;
+  // ===== 4. REALTIME DASHBOARD ENGINE (SSE + LIVE POLLING) =====
+  let pollInterval = null;
+  let firebaseStream = null;
+  let currentTopScore = 0;
 
-  // Stages Config
-  const STAGES = [
-    { name: 'ด่าน 1: โถงงานสารบรรณ', skyTop: '#fef3c7', skyBot: '#fde68a', wall: '#fffbeb', pillar: '#d97706', floorTop: '#92400e', floorBot: '#78350f', threshold: 0 },
-    { name: 'ด่าน 2: ห้องประชุมโสตฯ', skyTop: '#bae6fd', skyBot: '#e0f2fe', wall: '#f0f9ff', pillar: '#0284c7', floorTop: '#1e3a8a', floorBot: '#172554', threshold: 3500 },
-    { name: 'ด่าน 3: ลานพิธีการกลางแจ้ง', skyTop: '#93c5fd', skyBot: '#dbeafe', wall: '#fefce8', pillar: '#ca8a04', floorTop: '#b91c1c', floorBot: '#7f1d1d', threshold: 8500 }
-  ];
-
-  // Game Runtime Variables
-  let gameRunning = false;
-  let animFrameId = null;
-  let lastTime = 0;
-
-  let score = 0;
-  let distance = 0;
-  let energy = 100;
-  let currentStageIdx = 0;
-  let baseSpeed = 320;
-  let turboTimer = 0;
-  let invulnTimer = 0;
-  let bgScroll = 0;
-  let spawnCooldown = 0;
-  let itemPatternCooldown = 0.8;
-
-  const player = {
-    x: 115,
-    y: GROUND_Y,
-    vy: 0,
-    width: 38,
-    height: 62,
-    jumpsUsed: 0,
-    maxJumps: 2,
-    isSliding: false,
-    runCycle: 0,
-    spinAngle: 0
-  };
-
-  let obstacles = [];
-  let items = [];
-  let particles = [];
-  let floatingTexts = [];
-
-  // ===== DASHBOARD & CLOUD SYNC =====
   function getLocalScores() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.SCORES);
-      return raw ? JSON.parse(raw) : [];
+      return JSON.parse(localStorage.getItem(KEYS.SCORES) || '[]');
     } catch (e) {
       return [];
     }
   }
 
-  function saveLocalScore(entry) {
+  function saveLocalRun(run) {
     const list = getLocalScores();
-    list.push(entry);
+    list.push(run);
     list.sort((a, b) => b.score - a.score);
-    const trimmed = list.slice(0, 30);
-    localStorage.setItem(STORAGE_KEYS.SCORES, JSON.stringify(trimmed));
+    const trimmed = list.slice(0, 40);
+    localStorage.setItem(KEYS.SCORES, JSON.stringify(trimmed));
 
-    const prevBest = Number(localStorage.getItem(STORAGE_KEYS.MY_BEST) || 0);
-    if (entry.score > prevBest) {
-      localStorage.setItem(STORAGE_KEYS.MY_BEST, String(entry.score));
-    }
-    return trimmed;
-  }
-
-  function renderDashboard(entries, totalPlaysOverride) {
-    const sorted = [...entries].sort((a, b) => b.score - a.score);
-    const top10 = sorted.slice(0, 10);
-    const totalPlays = totalPlaysOverride != null ? totalPlaysOverride : sorted.length;
-    const topScore = top10.length > 0 ? top10[0].score : 0;
-    const myBest = Number(localStorage.getItem(STORAGE_KEYS.MY_BEST) || 0);
-
-    statTotalPlays.textContent = totalPlays.toLocaleString();
-    statTopScore.textContent = topScore.toLocaleString();
-    statMyBest.textContent = Math.max(myBest, 0).toLocaleString();
-
-    if (top10.length === 0) {
-      leaderboardList.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:18px;">ยังไม่มีสถิติ — กดเริ่มวิ่งเป็นคนแรกเลย!</div>';
-      return;
-    }
-
-    leaderboardList.innerHTML = top10.map((item, idx) => {
-      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-      const safeName = String(item.name || 'ผู้เล่น').replace(/[<>&"]/g, '');
-      const stg = item.stage || 'ด่าน 1';
-      return `
-        <div class="lb-row">
-          <span class="lb-rank">${medal}</span>
-          <span class="lb-name">${safeName}</span>
-          <span class="lb-stage">${stg}</span>
-          <span class="lb-score">${Number(item.score || 0).toLocaleString()}</span>
-        </div>
-      `;
-    }).join('');
-  }
-
-  async function fetchDashboard() {
-    const activeUrl = (cloudUrl || '').trim();
-    if (!activeUrl) {
-      syncStatusEl.textContent = '🟡 โหมดเครื่องนี้';
-      syncStatusEl.classList.remove('online');
-      renderDashboard(getLocalScores());
-      return;
-    }
-
-    syncStatusEl.textContent = '⏳ กำลังซิงค์...';
-    try {
-      if (activeUrl.includes('firebase')) {
-        const cleanBase = activeUrl.replace(/\/$/, '');
-        const res = await fetch(`${cleanBase}/runs.json`);
-        const data = await res.json();
-        const rows = data ? Object.values(data) : [];
-        syncStatusEl.textContent = '🟢 ออนไลน์สด';
-        syncStatusEl.classList.add('online');
-        renderDashboard(rows, rows.length);
-      } else {
-        // Google Apps Script Web App GET
-        const res = await fetch(`${activeUrl}?action=get&t=${Date.now()}`);
-        const json = await res.json();
-        const rows = Array.isArray(json.leaderboard) ? json.leaderboard : [];
-        syncStatusEl.textContent = '🟢 ออนไลน์สด';
-        syncStatusEl.classList.add('online');
-        renderDashboard(rows, json.totalPlays || rows.length);
-      }
-    } catch (err) {
-      syncStatusEl.textContent = '⚠️ เชื่อมต่อไม่ได้ (Local)';
-      syncStatusEl.classList.remove('online');
-      renderDashboard(getLocalScores());
-    }
-  }
-
-  async function submitScore(entry) {
-    const localUpdated = saveLocalScore(entry);
-    renderDashboard(localUpdated);
-
-    const activeUrl = (cloudUrl || '').trim();
-    if (!activeUrl) return 'บันทึกในเครื่องเรียบร้อย (ตั้งค่า ⚙️ เพื่อซิงค์ทุกคน)';
-
-    try {
-      if (activeUrl.includes('firebase')) {
-        const cleanBase = activeUrl.replace(/\/$/, '');
-        await fetch(`${cleanBase}/runs.json`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(entry)
-        });
-      } else {
-        // Google Apps Script Web App POST (text/plain avoids CORS preflight)
-        await fetch(activeUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(entry)
-        });
-      }
-      setTimeout(fetchDashboard, 600);
-      return '🟢 อัปเดตคะแนนขึ้น Dashboard ออนไลน์แล้ว!';
-    } catch (e) {
-      return 'บันทึกในเครื่องแล้ว (ซิงค์ออนไลน์ไม่สำเร็จ)';
-    }
-  }
-
-  // ===== GAME CONTROLS =====
-  function doJump() {
-    if (!gameRunning) return;
-    if (player.isSliding) player.isSliding = false;
-    if (player.jumpsUsed < player.maxJumps) {
-      player.jumpsUsed++;
-      player.vy = player.jumpsUsed === 1 ? -650 : -590;
-      playSfx(player.jumpsUsed === 1 ? 'jump' : 'doubleJump');
-      spawnParticles(player.x + 18, player.y, '#ffffff', 6);
-    }
-  }
-
-  function setSlide(active) {
-    if (!gameRunning) {
-      player.isSliding = false;
-      return;
-    }
-    if (active && player.y >= GROUND_Y - 2) {
-      player.isSliding = true;
-    } else if (!active) {
-      player.isSliding = false;
-    }
-  }
-
-  // Keyboard Listeners
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-      if (gameRunning) {
-        e.preventDefault();
-        if (!e.repeat) doJump();
-      }
-    } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-      if (gameRunning) {
-        e.preventDefault();
-        setSlide(true);
-      }
-    } else if (e.code === 'Escape' && gameRunning) {
-      goHome();
-    }
-  });
-
-  window.addEventListener('keyup', (e) => {
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-      setSlide(false);
-    }
-  });
-
-  // Touch / Mouse Controls for Compact Buttons
-  const btnJump = document.getElementById('btn-jump');
-  const btnSlide = document.getElementById('btn-slide');
-
-  btnJump.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    btnJump.classList.add('pressed');
-    doJump();
-  });
-  btnJump.addEventListener('pointerup', () => btnJump.classList.remove('pressed'));
-  btnJump.addEventListener('pointerleave', () => btnJump.classList.remove('pressed'));
-
-  btnSlide.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    btnSlide.classList.add('pressed');
-    setSlide(true);
-  });
-  const endSlide = () => {
-    btnSlide.classList.remove('pressed');
-    setSlide(false);
-  };
-  btnSlide.addEventListener('pointerup', endSlide);
-  btnSlide.addEventListener('pointerleave', endSlide);
-  btnSlide.addEventListener('pointercancel', endSlide);
-
-  // ===== SPAWNERS & PARTICLES =====
-  function spawnParticles(x, y, color, count) {
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x, y,
-        vx: (Math.random() - 0.5) * 220,
-        vy: -Math.random() * 180 - 40,
-        size: 4 + Math.random() * 4,
-        color,
-        life: 0.35 + Math.random() * 0.25
-      });
-    }
-  }
-
-  function addFloatingText(x, y, text, color) {
-    floatingTexts.push({ x, y, text, color, life: 0.85 });
-  }
-
-  function spawnObstacleAndTrail() {
-    const r = Math.random();
-    if (r < 0.38) {
-      // กองแฟ้มเดี่ยว (กระโดด 1 จังหวะ)
-      obstacles.push({ type: 'file_low', x: W + 30, y: GROUND_Y - 46, w: 42, h: 46, passed: false });
-      // วางบันทึกข้อความโค้งข้ามกองแฟ้ม
-      for (let i = -1; i <= 1; i++) {
-        items.push({ type: 'memo', x: W + 50 + i * 38, y: GROUND_Y - 115 + Math.abs(i) * 18, w: 24, h: 24 });
-      }
-    } else if (r < 0.72) {
-      // หอคอยแฟ้มสูง (ต้องกระโดด 2 จังหวะ)
-      obstacles.push({ type: 'file_tall', x: W + 30, y: GROUND_Y - 86, w: 46, h: 86, passed: false });
-      for (let i = -1; i <= 1; i++) {
-        items.push({ type: 'memo', x: W + 52 + i * 42, y: GROUND_Y - 165 + Math.abs(i) * 22, w: 24, h: 24 });
-      }
-    } else {
-      // ป้ายแขวน "เอกสารด่วนที่สุด!" (ต้องสไลด์ลอด)
-      obstacles.push({ type: 'banner_high', x: W + 30, y: GROUND_Y - 118, w: 96, h: 80, passed: false });
-      // วางแถวบันทึกข้อความเรี่ยพื้นให้เก็บตอนสไลด์
-      for (let i = 0; i < 3; i++) {
-        items.push({ type: 'memo', x: W + 36 + i * 34, y: GROUND_Y - 26, w: 24, h: 24 });
-      }
-    }
-  }
-
-  function spawnSpecialItem() {
-    const roll = Math.random();
-    const yPos = GROUND_Y - (45 + Math.random() * 85);
-    if (roll < 0.65) {
-      items.push({ type: 'snack', x: W + 40, y: yPos, w: 28, h: 28 });
-    } else {
-      items.push({ type: 'coffee', x: W + 40, y: yPos, w: 28, h: 32 });
-    }
-  }
-
-  // ===== PIXEL ART RENDERING =====
-  function drawBackground(stage) {
-    // Sky / Wall gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    grad.addColorStop(0, stage.skyTop);
-    grad.addColorStop(1, stage.skyBot);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, GROUND_Y);
-
-    // Repeating architectural pillars / windows
-    const spacing = 220;
-    const offset = -(bgScroll * 0.45) % spacing;
-    for (let x = offset - spacing; x < W + spacing; x += spacing) {
-      // Pillar
-      ctx.fillStyle = stage.pillar;
-      ctx.fillRect(x, 40, 26, GROUND_Y - 40);
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.fillRect(x + 4, 40, 6, GROUND_Y - 40);
-
-      // Office window / framed board
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(x + 56, 75, 110, 75);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(x + 62, 81, 98, 63);
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
-      ctx.fillRect(x + 68, 86, 20, 52);
-    }
-
-    // Floor
-    ctx.fillStyle = stage.floorTop;
-    ctx.fillRect(0, GROUND_Y, W, 14);
-    ctx.fillStyle = stage.floorBot;
-    ctx.fillRect(0, GROUND_Y + 14, W, H - GROUND_Y - 14);
-
-    // Floor pixel tiles
-    const tileW = 48;
-    const tileOff = -(bgScroll % tileW);
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
-    for (let tx = tileOff; tx < W; tx += tileW) {
-      ctx.fillRect(tx, GROUND_Y + 3, 24, 5);
-    }
-  }
-
-  function drawPlayer() {
-    if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) return;
-
-    const pH = player.isSliding ? 32 : player.height;
-    const pW = player.isSliding ? 54 : player.width;
-    const px = player.x;
-    const py = player.y - pH;
-
-    ctx.save();
-
-    // Turbo aura
-    if (turboTimer > 0) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-      ctx.beginPath();
-      ctx.arc(px + pW / 2, py + pH / 2, 42 + Math.sin(Date.now() * 0.02) * 5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (player.isSliding) {
-      // Slide pose (ข้าราชการชุดกากีสไลด์ตัวต่ำ)
-      // Skirt/pants
-      ctx.fillStyle = '#786238';
-      ctx.fillRect(px + 2, py + 12, 26, 14);
-      // Shoes
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(px, py + 14, 8, 12);
-      // Khaki blouse
-      ctx.fillStyle = '#a3874e';
-      ctx.fillRect(px + 22, py + 8, 22, 16);
-      // Head & bun
-      ctx.fillStyle = '#fde68a';
-      ctx.fillRect(px + 36, py + 2, 16, 16);
-      ctx.fillStyle = '#1e1b4b';
-      ctx.fillRect(px + 34, py, 16, 7);
-      ctx.beginPath();
-      ctx.arc(px + 33, py + 6, 5, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      // Standing / Running / Double-Jump Spin
-      if (player.jumpsUsed === 2 && player.y < GROUND_Y - 10) {
-        ctx.translate(px + pW / 2, py + pH / 2);
-        player.spinAngle += 0.32;
-        ctx.rotate(player.spinAngle);
-        ctx.translate(-(px + pW / 2), -(py + pH / 2));
-      } else {
-        player.spinAngle = 0;
-      }
-
-      const legSwing = player.y >= GROUND_Y - 1 ? Math.sin(player.runCycle * 14) * 7 : 5;
-
-      // Hair bun (มวยผมเรียบร้อย)
-      ctx.fillStyle = '#1e1b4b';
-      ctx.beginPath();
-      ctx.arc(px + 8, py + 11, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Head
-      ctx.fillStyle = '#fed7aa';
-      ctx.fillRect(px + 10, py + 4, 20, 19);
-      // Hair front
-      ctx.fillStyle = '#1e1b4b';
-      ctx.fillRect(px + 9, py + 2, 21, 7);
-      ctx.fillRect(px + 9, py + 4, 5, 13);
-      // Eye
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(px + 24, py + 11, 3, 4);
-
-      // Khaki Shirt (เสื้อสีกากี + อินทรธนู)
-      ctx.fillStyle = '#a3874e';
-      ctx.fillRect(px + 9, py + 23, 22, 18);
-      // Shoulder boards (อินทรธนู)
-      ctx.fillStyle = '#5c4924';
-      ctx.fillRect(px + 9, py + 22, 8, 4);
-      ctx.fillRect(px + 23, py + 22, 8, 4);
-      // Belt
-      ctx.fillStyle = '#451a03';
-      ctx.fillRect(px + 9, py + 39, 22, 4);
-
-      // Khaki Skirt (กระโปรงสีกากี)
-      ctx.fillStyle = '#856c3b';
-      ctx.fillRect(px + 8, py + 43, 24, 11);
-
-      // Legs & Black Shoes
-      ctx.fillStyle = '#fed7aa';
-      ctx.fillRect(px + 11 + legSwing, py + 54, 6, 6);
-      ctx.fillRect(px + 22 - legSwing, py + 54, 6, 6);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(px + 11 + legSwing, py + 58, 8, 4);
-      ctx.fillRect(px + 22 - legSwing, py + 58, 8, 4);
-    }
-
-    ctx.restore();
-  }
-
-  function drawObstacle(ob) {
-    if (ob.type === 'file_low') {
-      // กองแฟ้มเอกสาร
-      ctx.fillStyle = '#2563eb';
-      ctx.fillRect(ob.x, ob.y + 24, ob.w, 22);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ob.x + 3, ob.y + 27, ob.w - 6, 4);
-
-      ctx.fillStyle = '#d97706';
-      ctx.fillRect(ob.x + 2, ob.y, ob.w - 4, 24);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ob.x + 5, ob.y + 4, ob.w - 10, 4);
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(ob.x + ob.w - 10, ob.y + 8, 12, 8);
-    } else if (ob.type === 'file_tall') {
-      // หอคอยแฟ้มด่วน 2 ชั้น
-      const colors = ['#dc2626', '#2563eb', '#d97706', '#059669'];
-      for (let i = 0; i < 4; i++) {
-        const fy = ob.y + i * 21;
-        ctx.fillStyle = colors[i];
-        ctx.fillRect(ob.x + (i % 2) * 3, fy, ob.w - 4, 20);
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(ob.x + 5, fy + 4, ob.w - 14, 3);
-      }
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 10px Prompt, sans-serif';
-      ctx.fillText('ด่วน!', ob.x + 10, ob.y - 4);
-    } else if (ob.type === 'banner_high') {
-      // ป้ายแขวน "เอกสารด่วนที่สุด!" (ต้องสไลด์ลอด)
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(ob.x + 14, 0, 4, ob.y);
-      ctx.fillRect(ob.x + ob.w - 18, 0, 4, ob.y);
-
-      ctx.fillStyle = '#dc2626';
-      ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(ob.x + 2, ob.y + 2, ob.w - 4, ob.h - 4);
-
-      ctx.fillStyle = '#fef08a';
-      ctx.font = 'bold 12px Prompt, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('เอกสาร', ob.x + ob.w / 2, ob.y + 34);
-      ctx.fillText('ด่วนที่สุด!', ob.x + ob.w / 2, ob.y + 54);
-      ctx.textAlign = 'left';
-    }
-  }
-
-  function drawItem(it) {
-    if (it.type === 'memo') {
-      // บันทึกข้อความ
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(it.x, it.y, it.w, it.h);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(it.x, it.y, it.w, it.h);
-      // ตราครุฑสีแดงแบบพิกเซล
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(it.x + 9, it.y + 3, 6, 5);
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(it.x + 4, it.y + 11, 16, 2);
-      ctx.fillRect(it.x + 4, it.y + 16, 12, 2);
-    } else if (it.type === 'snack') {
-      // กล่องขนมเบรกประชุม
-      ctx.fillStyle = '#f472b6';
-      ctx.fillRect(it.x, it.y + 6, it.w, it.h - 6);
-      ctx.fillStyle = '#fbcfe8';
-      ctx.fillRect(it.x - 2, it.y + 3, it.w + 4, 6);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(it.x + it.w / 2 - 2, it.y + 3, 4, it.h - 3);
-    } else if (it.type === 'coffee') {
-      // กาแฟเย็นเทอร์โบ
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(it.x + 12, it.y, 4, 8); // หลอด
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(it.x + 3, it.y + 7, it.w - 6, 5); // ฝาโดม
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(it.x + 5, it.y + 12, it.w - 10, it.h - 12); // น้ำกาแฟ
-      ctx.fillStyle = '#d97706';
-      ctx.fillRect(it.x + 5, it.y + 12, it.w - 10, 6); // ฟองนม
-    }
-  }
-
-  // ===== MAIN GAME LOOP =====
-  function update(dt) {
-    const turboMult = turboTimer > 0 ? 1.65 : 1.0;
-    const speed = (baseSpeed + Math.min(240, score * 0.015)) * turboMult;
-
-    bgScroll += speed * dt;
-    distance += speed * dt;
-    score += Math.floor(speed * dt * 0.08);
-
-    // Stage progression
-    let newStage = 0;
-    for (let i = STAGES.length - 1; i >= 0; i--) {
-      if (score >= STAGES[i].threshold) {
-        newStage = i;
-        break;
-      }
-    }
-    if (newStage !== currentStageIdx) {
-      currentStageIdx = newStage;
-      stageBadge.textContent = STAGES[currentStageIdx].name;
-      energy = Math.min(100, energy + 15);
-      addFloatingText(player.x + 20, player.y - 85, 'ผ่านด่าน! +15% พลังงาน', '#fde047');
-      playSfx('snack');
-    }
-
-    // Energy drain
-    if (turboTimer <= 0) {
-      energy -= 3.6 * dt;
-    } else {
-      turboTimer -= dt;
-    }
-    if (invulnTimer > 0) invulnTimer -= dt;
-
-    if (energy <= 0) {
-      energy = 0;
-      endGame();
-      return;
-    }
-
-    // Player physics
-    player.vy += 1750 * dt;
-    player.y += player.vy * dt;
-    if (player.y >= GROUND_Y) {
-      player.y = GROUND_Y;
-      player.vy = 0;
-      player.jumpsUsed = 0;
-    }
-    player.runCycle += dt * turboMult;
-
-    // Spawners
-    spawnCooldown -= dt * turboMult;
-    if (spawnCooldown <= 0) {
-      spawnObstacleAndTrail();
-      spawnCooldown = Math.max(0.85, 1.55 - score * 0.00004) + Math.random() * 0.45;
-    }
-
-    itemPatternCooldown -= dt;
-    if (itemPatternCooldown <= 0) {
-      spawnSpecialItem();
-      itemPatternCooldown = 2.6 + Math.random() * 1.4;
-    }
-
-    // Player Hitbox (forgiving & accurate for slide)
-    const hitH = player.isSliding ? 26 : player.height - 6;
-    const hitW = player.isSliding ? 44 : player.width - 10;
-    const hitX = player.x + 5;
-    const hitY = player.y - hitH;
-
-    // Update Obstacles
-    for (let i = obstacles.length - 1; i >= 0; i--) {
-      const ob = obstacles[i];
-      ob.x -= speed * dt;
-
-      // AABB Collision
-      if (hitX < ob.x + ob.w - 4 && hitX + hitW > ob.x + 4 && hitY < ob.y + ob.h - 4 && hitY + hitH > ob.y + 4) {
-        if (turboTimer > 0) {
-          // Smash obstacle in Turbo Mode!
-          score += 250;
-          playSfx('coin');
-          spawnParticles(ob.x + ob.w / 2, ob.y + ob.h / 2, '#fde047', 12);
-          addFloatingText(ob.x, ob.y, 'ชนกระเด็น! +250', '#38bdf8');
-          obstacles.splice(i, 1);
-          continue;
-        } else if (invulnTimer <= 0) {
-          energy = Math.max(0, energy - 18);
-          invulnTimer = 1.1;
-          playSfx('hit');
-          spawnParticles(player.x + 20, player.y - 30, '#ef4444', 10);
-          addFloatingText(player.x, player.y - 75, '-18% พลังงาน!', '#fca5a5');
-        }
-      }
-
-      if (ob.x + ob.w < -40) obstacles.splice(i, 1);
-    }
-
-    // Update Items (with Magnet in Turbo Mode)
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i];
-      if (turboTimer > 0) {
-        const dx = (player.x + 20) - it.x;
-        const dy = (player.y - 30) - it.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 260) {
-          it.x += (dx / (dist || 1)) * 650 * dt;
-          it.y += (dy / (dist || 1)) * 650 * dt;
-        } else {
-          it.x -= speed * dt;
-        }
-      } else {
-        it.x -= speed * dt;
-      }
-
-      if (hitX < it.x + it.w && hitX + hitW > it.x && hitY < it.y + it.h && hitY + hitH > it.y) {
-        if (it.type === 'memo') {
-          score += 100;
-          playSfx('coin');
-          spawnParticles(it.x + 12, it.y + 12, '#fde047', 4);
-        } else if (it.type === 'snack') {
-          score += 300;
-          energy = Math.min(100, energy + 22);
-          playSfx('snack');
-          addFloatingText(it.x, it.y - 10, 'ขนมเบรก! +22%', '#f472b6');
-          spawnParticles(it.x + 14, it.y + 14, '#f472b6', 10);
-        } else if (it.type === 'coffee') {
-          score += 500;
-          turboTimer = 4.5;
-          playSfx('turbo');
-          addFloatingText(it.x, it.y - 15, 'กาแฟเย็นเทอร์โบ!!', '#38bdf8');
-          spawnParticles(it.x + 14, it.y + 14, '#38bdf8', 14);
-        }
-        items.splice(i, 1);
-        continue;
-      }
-
-      if (it.x + it.w < -40) items.splice(i, 1);
-    }
-
-    // Particles & Floating Texts
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
-      if (p.life <= 0) particles.splice(i, 1);
-    }
-    for (let i = floatingTexts.length - 1; i >= 0; i--) {
-      const ft = floatingTexts[i];
-      ft.y -= 36 * dt;
-      ft.life -= dt;
-      if (ft.life <= 0) floatingTexts.splice(i, 1);
-    }
-
-    // Update HUD
-    energyFill.style.width = `${Math.max(0, energy)}%`;
-    scoreDisplay.textContent = score.toLocaleString();
-  }
-
-  function render() {
-    drawBackground(STAGES[currentStageIdx]);
-    items.forEach(drawItem);
-    obstacles.forEach(drawObstacle);
-    drawPlayer();
-
-    // Particles
-    particles.forEach((p) => {
-      ctx.fillStyle = p.color;
-      ctx.fillRect(p.x, p.y, p.size, p.size);
-    });
-
-    // Floating Texts
-    floatingTexts.forEach((ft) => {
-      ctx.fillStyle = ft.color;
-      ctx.font = 'bold 14px Prompt, sans-serif';
-      ctx.fillText(ft.text, ft.x, ft.y);
-    });
-  }
-
-  function loop(now) {
-    if (!gameRunning) return;
-    const dt = Math.min((now - lastTime) / 1000, 0.05);
-    lastTime = now;
-    update(dt);
-    render();
-    if (gameRunning) {
-      animFrameId = requestAnimationFrame(loop);
-    }
-  }
-
-  // ===== SCREEN TRANSITIONS =====
-  function startGame() {
-    const name = playerNameInput.value.trim() || 'นักวิ่งชุดกากี';
-    localStorage.setItem(STORAGE_KEYS.NAME, name);
-
-    // Reset state
-    score = 0;
-    distance = 0;
-    energy = 100;
-    currentStageIdx = 0;
-    turboTimer = 0;
-    invulnTimer = 0;
-    spawnCooldown = 0.7;
-    itemPatternCooldown = 1.2;
-
-    player.y = GROUND_Y;
-    player.vy = 0;
-    player.jumpsUsed = 0;
-    player.isSliding = false;
-
-    obstacles = [];
-    items = [];
-    particles = [];
-    floatingTexts = [];
-
-    stageBadge.textContent = STAGES[0].name;
-    scoreDisplay.textContent = '0';
-    energyFill.style.width = '100%';
-
-    startScreen.classList.add('hidden');
-    gameoverScreen.classList.add('hidden');
-    hud.style.display = 'flex';
-    touchControls.style.display = 'flex';
-
-    gameRunning = true;
-    lastTime = performance.now();
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    animFrameId = requestAnimationFrame(loop);
-  }
-
-  async function endGame() {
-    gameRunning = false;
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    player.isSliding = false;
-
-    hud.style.display = 'none';
-    touchControls.style.display = 'none';
-
-    const playerName = playerNameInput.value.trim() || 'นักวิ่งชุดกากี';
-    const stageShort = `ด่าน ${currentStageIdx + 1}`;
-
-    document.getElementById('go-player-summary').textContent = `ผู้เล่น: ${playerName} | ไปถึง: ${STAGES[currentStageIdx].name}`;
-    document.getElementById('go-final-score').textContent = score.toLocaleString();
-    document.getElementById('go-sync-msg').textContent = 'กำลังบันทึกคะแนน...';
-    gameoverScreen.classList.remove('hidden');
-
-    const msg = await submitScore({
-      name: playerName,
-      score: score,
-      stage: stageShort,
-      timestamp: new Date().toISOString()
-    });
-    document.getElementById('go-sync-msg').textContent = msg;
-  }
-
-  function goHome() {
-    gameRunning = false;
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    player.isSliding = false;
-
-    hud.style.display = 'none';
-    touchControls.style.display = 'none';
-    gameoverScreen.classList.add('hidden');
-    startScreen.classList.remove('hidden');
-
-    drawBackground(STAGES[0]);
-    fetchDashboard();
-  }
-
-  // Button Bindings
-  document.getElementById('btn-start').addEventListener('click', startGame);
-  document.getElementById('btn-restart').addEventListener('click', startGame);
-  document.getElementById('btn-hud-home').addEventListener('click', goHome);
-  document.getElementById('btn-go-home').addEventListener('click', goHome);
-
-  document.getElementById('btn-toggle-sfx').addEventListener('click', (e) => {
-    sfxEnabled = !sfxEnabled;
-    e.target.textContent = sfxEnabled ? '🔊' : '🔇';
-  });
-
-  document.getElementById('btn-toggle-ctrl').addEventListener('click', () => {
-    touchControls.classList.toggle('hidden');
-  });
-
-  document.getElementById('btn-refresh-dash').addEventListener('click', fetchDashboard);
-
-  // Cloud Config Modal
-  document.getElementById('btn-open-config').addEventListener('click', () => {
-    document.getElementById('cloud-url-input').value = cloudUrl;
-    configScreen.classList.remove('hidden');
-  });
-  document.getElementById('btn-close-config').addEventListener('click', () => {
-    configScreen.classList.add('hidden');
-  });
-  document.getElementById('btn-save-config').addEventListener('click', () => {
-    cloudUrl = document.getElementById('cloud-url-input').value.trim();
-    localStorage.setItem(STORAGE_KEYS.CLOUD_URL, cloudUrl);
-    configScreen.classList.add('hidden');
-    fetchDashboard();
-  });
-
-  // Initial Draw & Dashboard Load
-  drawBackground(STAGES[0]);
-  fetchDashboard();
-})();
-</script>
-</body>
-</html>
+    const prevBest = Number(localStorage.getItem(
