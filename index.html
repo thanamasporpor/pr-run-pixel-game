@@ -1,1834 +1,2025 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>PR! RUNNER : วิ่งฝ่ากองงานด่วน (16-Bit Pixel Edition)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-dark: #120f24;
-      --panel-bg: rgba(20, 17, 38, 0.96);
-      --card-inner: rgba(13, 19, 36, 0.9);
-      --gold: #f59e0b;
-      --gold-light: #fde047;
-      --green: #10b981;
-      --cyan: #38bdf8;
-      --red: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: #0b0916;
-      color: var(--text);
-      font-family: 'Prompt', sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
-    }
-
-    #game-shell {
-      position: relative;
-      width: 100%;
-      height: 100dvh;
-      max-width: 920px;
-      max-height: 560px;
-      background: #fef3c7;
-      border: 3px solid var(--gold);
-      box-shadow: 0 0 0 3px #1e1b4b, 0 18px 45px rgba(0, 0, 0, 0.85);
-      overflow: hidden;
-    }
-
-    @media (max-width: 768px) {
-      #game-shell {
-        max-width: 100%;
-        max-height: 100dvh;
-        border: none;
-        box-shadow: none;
-      }
-    }
-
-    canvas#game-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-    }
-
-    /* ===== PIXEL BORDER UTILITY ===== */
-    .pixel-box {
-      border: 2px solid var(--gold);
-      box-shadow: inset 0 0 0 2px #1e1b4b, 0 4px 0 #090714;
-    }
-
-    /* ===== IN-GAME HUD ===== */
-    #hud {
-      position: absolute;
-      top: max(8px, env(safe-area-inset-top));
-      left: 8px;
-      right: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-      z-index: 15;
-      pointer-events: none;
-    }
-
-    .hud-left {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      max-width: 54%;
-    }
-
-    .energy-box {
-      background: rgba(15, 23, 42, 0.88);
-      border: 2px solid #fff;
-      padding: 3px 6px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .energy-txt {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--gold-light);
-      white-space: nowrap;
-    }
-
-    .energy-track {
-      width: 96px;
-      height: 9px;
-      background: #1e293b;
-      border: 1px solid #475569;
-      overflow: hidden;
-    }
-
-    #energy-fill {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
-      transition: width 0.08s linear;
-    }
-
-    .hud-sub-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .mini-pill {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1.5px solid var(--gold);
-      color: #fef08a;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 2px 6px;
-    }
-
-    .mini-pill.target {
-      border-color: var(--cyan);
-      color: #bae6fd;
-    }
-
-    .hud-right {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      pointer-events: auto;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    .score-pill {
-      background: rgba(15, 23, 42, 0.9);
-      border: 2px solid var(--cyan);
-      padding: 4px 8px;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 10px;
-      color: #fff;
-    }
-
-    .hud-btn {
-      background: rgba(15, 23, 42, 0.88);
-      color: #fff;
-      border: 1.5px solid rgba(255, 255, 255, 0.7);
-      padding: 4px 7px;
-      font-family: 'Prompt', sans-serif;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .hud-btn:active {
-      transform: scale(0.92);
-    }
-
-    .hud-btn.home {
-      background: rgba(185, 28, 28, 0.9);
-      border-color: #fecaca;
-    }
-
-    /* ===== COMPACT MOBILE TOUCH CONTROLS ===== */
-    #touch-controls {
-      position: absolute;
-      bottom: max(12px, env(safe-area-inset-bottom));
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      z-index: 16;
-      pointer-events: none;
-    }
-
-    #touch-controls.hidden {
-      display: none !important;
-    }
-
-    .ctrl-pad {
-      pointer-events: auto;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.72);
-      color: #fff;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 7px;
-      line-height: 1.35;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      opacity: 0.75;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
-      transition: transform 0.06s, opacity 0.1s;
-    }
-
-    .ctrl-pad:active, .ctrl-pad.active {
-      transform: scale(0.88);
-      opacity: 1;
-    }
-
-    #btn-jump {
-      background: rgba(16, 185, 129, 0.58);
-    }
-
-    #btn-slide {
-      background: rgba(245, 158, 11, 0.58);
-    }
-
-    /* ===== OVERLAY SCREENS (HOME & REALTIME DASHBOARD) ===== */
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(13, 10, 28, 0.93);
-      z-index: 30;
-      display: flex;
-      flex-direction: column;
-      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-      overflow-y: auto;
-      touch-action: pan-y;
-    }
-
-    .overlay.hidden {
-      display: none !important;
-    }
-
-    /* Mobile Tab Switcher (Visible on Portrait / Small Screens) */
-    .mobile-tabs {
-      display: none;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 10px;
-      flex-shrink: 0;
-    }
-
-    .tab-btn {
-      background: #1e293b;
-      border: 2px solid #475569;
-      color: #cbd5e1;
-      padding: 8px 6px;
-      font-family: 'Prompt', sans-serif;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .tab-btn.active {
-      background: #312e81;
-      border-color: var(--gold);
-      color: var(--gold-light);
-    }
-
-    .home-layout {
-      width: 100%;
-      max-width: 860px;
-      margin: auto;
-      display: grid;
-      grid-template-columns: 1fr 1.08fr;
-      gap: 12px;
-      align-items: stretch;
-    }
-
-    @media (max-width: 720px) {
-      .mobile-tabs {
-        display: grid;
-      }
-      .home-layout {
-        grid-template-columns: 1fr;
-        margin-top: 0;
-      }
-      .pane-hidden-mobile {
-        display: none !important;
-      }
-    }
-
-    .panel {
-      background: var(--panel-bg);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .pixel-tag {
-      display: inline-block;
-      background: var(--gold);
-      color: #1e1b4b;
-      font-family: 'Press Start 2P', monospace;
-      font-size: 8px;
-      padding: 4px 7px;
-      margin-bottom: 6px;
-      align-self: flex-start;
-    }
-
-    .title-main {
-      font-size: 19px;
-      font-weight: 700;
-      color: var(--gold-light);
-      text-shadow: 2px 2px 0 #78350f;
-      margin-bottom: 4px;
-    }
-
-    .subtitle-main {
-      font-size: 12px;
-      color: #cbd5e1;
-      margin-bottom: 10px;
-      line-height: 1.4;
-    }
-
-    .sprite-showcase {
-      background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 68%, #92400e 68%, #78350f 100%);
-      border: 2px solid #fff;
-      height: 74px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      padding: 0 8px;
-    }
-
-    .showcase-chip {
-      background: rgba(15, 23, 42, 0.86);
-      border: 1px solid var(--gold-light);
-      padding: 4px 7px;
-      font-size: 11px;
-      color: #fff;
-    }
-
-    .field-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #fde68a;
-      margin-bottom: 4px;
-    }
-
-    .pixel-input {
-      width: 100%;
-      padding: 9px 10px;
-      background: #090d16;
-      border: 2px solid #64748b;
-      color: #fff;
-      font-family: 'Prompt', sans-serif;
-      font-size: 14px;
-      outline: none;
-      margin-bottom: 10px;
-    }
-
-    .pixel-input:focus {
-      border-color: var(--gold);
-    }
-
-    .btn-play {
-      width: 100%;
-      padding: 12px;
-      background: #10b981;
-      border: 2px solid #a7f3d0;
-      box-shadow: 0 4px 0 #064e3b;
-      color: #fff;
-      font-family: 'Prompt', sans-serif;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-play:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #064e3b;
-    }
-
-    .rules-grid {
-      margin-top: 10px;
-      padding-top: 8px;
-      border-top: 1px dashed rgba(255, 255, 255, 0.22);
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      font-size: 11px;
-      color: #e2e8f0;
-    }
-
-    /* ===== REALTIME DASHBOARD ===== */
-    .dash-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-
-    .dash-heading {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--cyan);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .live-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10px;
-      padding: 2px 7px;
-      background: rgba(245, 158, 11, 0.18);
-      border: 1px solid var(--gold);
-      color: #fde68a;
-    }
-
-    .live-pill.online {
-      background: rgba(16, 185, 129, 0.2);
-      border-color: var(--green);
-      color: #6ee7b7;
-    }
-
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      animation: pulseDot 1.2s infinite;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.8); }
-    }
-
-    .dash-meta {
-      font-size: 10px;
-      color: var(--muted);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-      margin-bottom: 8px;
-    }
-
-    .kpi-card {
-      background: var(--card-inner);
-      border: 1.5px solid #334155;
-      padding: 6px 3px;
-      text-align: center;
-    }
-
-    .kpi-num {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--gold-light);
-    }
-
-    .kpi-lbl {
-      font-size: 9px;
-      color: var(--muted);
-    }
-
-    .lb-box {
-      background: var(--card-inner);
-      border: 1.5px solid #334155;
-      padding: 4px 6px;
-      max-height: 235px;
-      overflow-y: auto;
-      flex: 1;
-    }
-
-    .lb-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 4px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 12px;
-      gap: 6px;
-    }
-
-    .lb-item:last-child {
-      border-bottom: none;
-    }
-
-    .lb-item.highlight {
-      background: rgba(56, 189, 248, 0.14);
-    }
-
-    .lb-rank {
-      width: 26px;
-      font-weight: 700;
-      color: var(--gold);
-      flex-shrink: 0;
-    }
-
-    .lb-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .lb-name {
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .lb-sub {
-      font-size: 10px;
-      color: var(--muted);
-    }
-
-    .lb-pts {
-      font-family: 'Press Start 2P', monospace;
-      font-size: 10px;
-      color: var(--cyan);
-      flex-shrink: 0;
-    }
-
-    /* ===== CENTER MODAL (GAME OVER / SETTINGS) ===== */
-    .center-modal {
-      margin: auto;
-      width: 100%;
-      max-width: 400px;
-      background: var(--panel-bg);
-      padding: 18px;
-      text-align: center;
-    }
-
-    .big-score {
-      font-family: 'Press Start 2P', monospace;
-      font-size: 22px;
-      color: var(--cyan);
-      margin: 12px 0;
-      text-shadow: 2px 2px 0 #0f172a;
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 14px;
-    }
-
-    .btn-sec {
-      padding: 11px;
-      background: #334155;
-      border: 2px solid #cbd5e1;
-      color: #fff;
-      font-family: 'Prompt', sans-serif;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ภารกิจข้าราชการสาว: PIXEL EDITION</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Retro Pixel Fonts: Chakra Petch (Thai Pixel-friendly) + Silkscreen / Press Start 2P -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        .font-pixel-en {
+            font-family: 'Silkscreen', 'Press Start 2P', monospace;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: none;
+            background-color: #0f172a;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: #1a1c2c;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* เอฟเฟกต์เส้น Scanline จอตู้เกม 16-bit (เปิด/ปิดได้) */
+        .crt-scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.22) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        /* กรอบหน้าต่างสไตล์ 16-Bit RPG Beveled Pixel Box */
+        .pixel-box {
+            background-color: #1e2235;
+            border: 4px solid #f8fafc;
+            box-shadow: 
+                inset -4px -4px 0px #0f121d,
+                inset 4px 4px 0px #3b4269,
+                0 6px 0px rgba(0, 0, 0, 0.65);
+        }
+
+        .pixel-box-gold {
+            background-color: #291d12;
+            border: 4px solid #fbbf24;
+            box-shadow: 
+                inset -4px -4px 0px #170f08,
+                inset 4px 4px 0px #78350f,
+                0 6px 0px rgba(0, 0, 0, 0.65);
+        }
+
+        /* ปุ่มกดสไตล์เกม 16-Bit */
+        .pixel-btn {
+            position: relative;
+            border: 3px solid #0f172a;
+            box-shadow: 
+                inset -3px -3px 0px rgba(0, 0, 0, 0.35),
+                inset 3px 3px 0px rgba(255, 255, 255, 0.4),
+                0 4px 0px #090d16;
+            transition: transform 0.05s steps(2);
+        }
+
+        .pixel-btn:active, .pixel-btn.active-press {
+            transform: translateY(4px);
+            box-shadow: 
+                inset -2px -2px 0px rgba(0, 0, 0, 0.35),
+                inset 2px 2px 0px rgba(255, 255, 255, 0.25),
+                0 0px 0px #090d16;
+        }
+
+        /* ปุ่มควบคุมบนหน้าจอขนาดกะทัดรัด ไม่บดบังอินเตอร์เฟซ */
+        .touch-pad-btn {
+            border: 2px solid #0f172a;
+            box-shadow: 
+                inset -2px -2px 0px rgba(0, 0, 0, 0.4),
+                inset 2px 2px 0px rgba(255, 255, 255, 0.3),
+                0 3px 0px rgba(0, 0, 0, 0.55);
+            transition: transform 0.05s steps(2);
+        }
+        .touch-pad-btn:active, .touch-pad-btn.active-press {
+            transform: translateY(3px);
+            box-shadow: 
+                inset -1px -1px 0px rgba(0, 0, 0, 0.4),
+                inset 1px 1px 0px rgba(255, 255, 255, 0.2),
+                0 0px 0px rgba(0, 0, 0, 0.55);
+        }
+
+        @keyframes pixelBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-pixel-float {
+            animation: pixelBounce 1.2s steps(4) infinite;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f121d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border: 2px solid #0f121d;
+        }
+    </style>
 </head>
 <body>
 
-<div id="game-shell">
-  <canvas id="game-canvas"></canvas>
+<div id="game-container">
+    <!-- แคนวาสหลักสำหรับเรนเดอร์เกม 16-Bit Pixel Art -->
+    <canvas id="gameCanvas"></canvas>
 
-  <!-- HUD ระหว่างเล่น -->
-  <div id="hud" style="display:none;">
-    <div class="hud-left">
-      <div class="energy-box">
-        <span class="energy-txt">⚡ พลัง</span>
-        <div class="energy-track">
-          <div id="energy-fill"></div>
-        </div>
-      </div>
-      <div class="hud-sub-pills">
-        <span class="mini-pill" id="hud-stage">ด่าน 1: โถงสารบรรณ</span>
-        <span class="mini-pill target" id="hud-target">👑 อันดับ 1: -</span>
-      </div>
-    </div>
+    <!-- ชั้นเอฟเฟกต์ CRT Scanlines (เปิด/ปิดได้) -->
+    <div id="scanline-layer" class="crt-scanlines absolute inset-0 z-10 hidden"></div>
 
-    <div class="hud-right">
-      <div class="score-pill" id="hud-score">0</div>
-      <button class="hud-btn" id="btn-sfx" title="เสียง">🔊</button>
-      <button class="hud-btn" id="btn-ctrl-toggle" title="ซ่อน/แสดงปุ่ม">🎮</button>
-      <button class="hud-btn home" id="btn-hud-home">🏠 หน้าแรก</button>
-    </div>
-  </div>
+    <!-- แถบสถานะ HUD ด้านบน หลอดพลังงาน Cookie Run & Live Top 3 Ticker -->
+    <div id="hud-overlay" class="hidden absolute top-0 left-0 right-0 p-2 sm:p-3 flex flex-col gap-1.5 pointer-events-none z-20">
+        <div class="flex items-start justify-between gap-2">
+            <!-- กล่องข้อมูลผู้เล่น คะแนน ด่าน และหลอดพลังงาน -->
+            <div class="pixel-box text-white px-2.5 sm:px-3.5 py-1.5 flex flex-col gap-1.5 pointer-events-auto min-w-[200px] sm:min-w-[290px]">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                    <div class="flex items-center gap-1.5">
+                        <span class="inline-block w-2.5 h-2.5 bg-emerald-400 border border-black animate-pulse"></span>
+                        <span id="hud-player-name" class="font-bold text-xs sm:text-sm text-amber-300 truncate max-w-[80px] sm:max-w-[130px]">ข้าราชการสาว</span>
+                    </div>
+                    <div class="text-slate-500 font-bold">|</div>
+                    <div class="text-xs sm:text-sm font-bold flex items-center gap-1">
+                        <span class="text-slate-300">SCORE:</span>
+                        <span id="hud-score" class="font-pixel-en text-amber-400 text-xs sm:text-base">00000</span>
+                    </div>
+                    <div class="text-slate-500 font-bold">|</div>
+                    <div class="text-xs sm:text-sm font-bold text-sky-300">
+                        STAGE <span id="hud-level" class="font-pixel-en">1</span>
+                    </div>
+                </div>
 
-  <!-- ปุ่มควบคุมขนาดกะทัดรัด (ไม่บดบังจอ) -->
-  <div id="touch-controls" style="display:none;">
-    <button class="ctrl-pad" id="btn-jump">▲<br>JUMP</button>
-    <button class="ctrl-pad" id="btn-slide">▼<br>SLIDE</button>
-  </div>
+                <!-- หลอดพลังงานสไตล์ Cookie Run (Energy Gauge) -->
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-rose-400 shrink-0">❤️ ENERGY</span>
+                    <div class="flex-1 h-3.5 bg-slate-950 border-2 border-white/80 p-0.5 relative overflow-hidden">
+                        <div id="energy-bar-fill" class="h-full bg-emerald-400 transition-all duration-100" style="width: 100%;"></div>
+                    </div>
+                </div>
 
-  <!-- หน้าแรก & Realtime Dashboard -->
-  <div id="home-screen" class="overlay">
-    <!-- แท็บสลับหน้าสำหรับมือถือแนวตั้ง -->
-    <div class="mobile-tabs">
-      <button class="tab-btn active" id="tab-play">🎮 หน้าเล่นเกม</button>
-      <button class="tab-btn" id="tab-dash">📊 Dashboard สด</button>
-    </div>
-
-    <div class="home-layout">
-      <!-- ฝั่งที่ 1: เริ่มเล่น -->
-      <div class="panel pixel-box" id="pane-play">
-        <div>
-          <span class="pixel-tag">16-BIT PIXEL RUNNER</span>
-          <h1 class="title-main">PR! RUNNER : วิ่งฝ่ากองงานด่วน</h1>
-          <p class="subtitle-main">ข้าราชการสาวชุดกากีตะลุยด่านเอกสารด่วน กระโดด 2 จังหวะ สไลด์ลอดป้าย และซิ่งด้วยกาแฟเย็นเทอร์โบ!</p>
-
-          <div class="sprite-showcase">
-            <span class="showcase-chip">🧁 ขนมเบรก +พลัง</span>
-            <span class="showcase-chip">🥤 กาแฟเทอร์โบ</span>
-            <span class="showcase-chip">📜 บันทึกข้อความ</span>
-          </div>
-
-          <label class="field-label" for="player-name">👤 ชื่อเล่น / ฉายา (แสดงบนตารางอันดับ)</label>
-          <input type="text" id="player-name" class="pixel-input" maxlength="16" placeholder="พิมพ์ชื่อของคุณที่นี่..." />
-        </div>
-
-        <div>
-          <button class="btn-play" id="btn-start">▶ เริ่มวิ่งฝ่ากองงาน!</button>
-          <div class="rules-grid">
-            <div>▲ <b>JUMP / ปัดขึ้น:</b> โดด 2 จังหวะ</div>
-            <div>▼ <b>SLIDE / ปัดลง:</b> กดค้างสไลด์</div>
-            <div>🧁 <b>ขนมเบรก:</b> ฟื้นพลังงาน +22%</div>
-            <div>🥤 <b>กาแฟเย็น:</b> ชนกระเด็น + ดูดของ</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ฝั่งที่ 2: Realtime Score Dashboard -->
-      <div class="panel pixel-box pane-hidden-mobile" id="pane-dash">
-        <div>
-          <div class="dash-top">
-            <div class="dash-heading">
-              📊 Realtime Dashboard
-              <span class="live-pill" id="live-badge"><span class="live-dot"></span><span id="live-text">ในเครื่อง</span></span>
+                <!-- ตัวแสดงพลังพิเศษที่กำลังทำงาน -->
+                <div id="hud-powerups" class="flex flex-wrap items-center gap-1.5 empty:hidden">
+                    <div id="badge-blast-wrap" class="hidden flex items-center gap-1 bg-amber-400 text-slate-950 px-2 py-0.5 border-2 border-black text-[11px] font-bold">
+                        <span>☕ TURBO+MAGNET</span>
+                        <div class="w-10 h-2 bg-amber-950 border border-black overflow-hidden">
+                            <div id="blast-progress-bar" class="h-full bg-white w-full"></div>
+                        </div>
+                    </div>
+                    <div id="badge-x2-wrap" class="hidden flex items-center gap-1 bg-rose-600 text-white px-2 py-0.5 border-2 border-black text-[11px] font-bold">
+                        <span>💮 x2</span>
+                        <div class="w-10 h-2 bg-rose-950 border border-black overflow-hidden">
+                            <div id="x2-progress-bar" class="h-full bg-amber-300 w-full"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div>
-              <button class="hud-btn" id="btn-sync-now" title="อัปเดตทันที">🔄</button>
-              <button class="hud-btn" id="btn-settings" title="ตั้งค่า URL ออนไลน์">⚙️</button>
-            </div>
-          </div>
 
-          <div class="dash-meta">
-            <span id="dash-mode-desc">ซิงค์อัตโนมัติทุก 5 วินาที</span>
-            <span id="dash-last-time">อัปเดต: -</span>
-          </div>
-
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-num" id="kpi-plays">0</div>
-              <div class="kpi-lbl">รอบเล่นรวม</div>
+            <!-- ปุ่มควบคุมระบบด้านขวาบน -->
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+                <button id="btn-open-leaderboard" class="pixel-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm px-2.5 sm:px-3 py-1.5 flex items-center gap-1">
+                    <span>🏆</span>
+                    <span class="hidden sm:inline">อันดับสด</span>
+                </button>
+                <button id="btn-toggle-bgm" class="pixel-btn bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1.5 text-xs sm:text-sm font-bold" title="เปิด/ปิดเพลง 16-Bit">
+                    <span id="bgm-icon">🎵</span>
+                </button>
+                <button id="btn-toggle-controls" class="pixel-btn bg-slate-700 hover:bg-slate-600 text-sky-300 px-2 py-1.5 text-xs sm:text-sm font-bold" title="ซ่อน/แสดงปุ่มกดบนจอ">
+                    🎮
+                </button>
+                <button id="btn-toggle-scanline" class="pixel-btn bg-slate-700 hover:bg-slate-600 text-amber-200 px-2.5 py-1.5 text-xs font-bold hidden sm:inline-block" title="สลับเส้นจอ CRT">
+                    CRT
+                </button>
+                <button id="btn-home" class="pixel-btn bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1" title="กลับสู่หน้าแรก">
+                    <span>🏠</span>
+                    <span>หน้าแรก</span>
+                </button>
             </div>
-            <div class="kpi-card">
-              <div class="kpi-num" id="kpi-top">0</div>
-              <div class="kpi-lbl">อันดับ 1</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-num" id="kpi-best">0</div>
-              <div class="kpi-lbl">สถิติของฉัน</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-num" id="kpi-avg">0</div>
-              <div class="kpi-lbl">คะแนนเฉลี่ย</div>
-            </div>
-          </div>
         </div>
 
-        <div class="lb-box" id="lb-list">
-          <div style="text-align:center;color:#94a3b8;font-size:12px;padding:24px;">กำลังโหลดตารางคะแนนสด...</div>
+        <!-- แถบ Live Top 3 Ticker แบบเรียลไทม์ -->
+        <div class="self-start bg-slate-950/90 border-2 border-amber-400/80 text-white px-2.5 py-1 text-[11px] sm:text-xs flex items-center gap-2 overflow-x-auto max-w-full shadow-md">
+            <span class="font-bold text-rose-400 shrink-0 flex items-center gap-1">
+                <span class="inline-block w-2 h-2 bg-rose-500 animate-ping"></span>
+                LIVE TOP 3:
+            </span>
+            <div id="live-top3-list" class="flex items-center gap-2.5 text-slate-200 whitespace-nowrap">
+                <span class="text-slate-400">กำลังเชื่อมต่อตารางคะแนนสด...</span>
+            </div>
         </div>
-      </div>
     </div>
-  </div>
 
-  <!-- หน้าต่างสรุปผลจบเกม -->
-  <div id="gameover-screen" class="overlay hidden">
-    <div class="center-modal pixel-box">
-      <span class="pixel-tag">STAGE CLEAR / BREAK TIME</span>
-      <h2 class="title-main" style="font-size:18px;">พลังงานหมดแล้ว! พักเบรกแป๊บ ☕</h2>
-      <p id="go-detail" style="font-size:12px;color:#cbd5e1;">ผู้เล่น: - | ด่าน 1</p>
-      <div class="big-score" id="go-score">0</div>
-      <p id="go-status" style="font-size:11px;color:#6ee7b7;">กำลังบันทึกคะแนน...</p>
+    <!-- ปุ่มควบคุมแนว Cookie Run ขนาดกะทัดรัด (วางชิดขอบล่าง ไม่บดบังตัวละครและฉาก) -->
+    <div id="mobile-controls" class="hidden absolute bottom-2 sm:bottom-3 left-0 right-0 px-3 sm:px-5 flex items-end justify-between pointer-events-none z-20">
+        <!-- ปุ่มกระโดด / กระโดด 2 จังหวะ (ซ้ายล่าง) -->
+        <div class="pointer-events-auto">
+            <button id="touch-jump" class="touch-pad-btn w-12 h-12 sm:w-14 sm:h-14 bg-amber-400/75 hover:bg-amber-400/90 text-slate-950 flex flex-col items-center justify-center">
+                <span class="font-pixel-en text-base sm:text-lg font-bold leading-none">▲</span>
+                <span class="text-[9px] sm:text-[10px] font-bold mt-0.5 leading-none">JUMP</span>
+            </button>
+        </div>
 
-      <div class="btn-row">
-        <button class="btn-play" id="btn-restart" style="font-size:14px;">🔄 วิ่งอีกครั้ง</button>
-        <button class="btn-sec" id="btn-go-home">🏠 หน้าแรก</button>
-      </div>
+        <!-- ปุ่มสไลด์ก้มหลบ (ขวาล่าง) -->
+        <div class="pointer-events-auto">
+            <button id="touch-slide" class="touch-pad-btn w-12 h-12 sm:w-14 sm:h-14 bg-sky-400/75 hover:bg-sky-400/90 text-slate-950 flex flex-col items-center justify-center">
+                <span class="font-pixel-en text-base sm:text-lg font-bold leading-none">▼</span>
+                <span class="text-[9px] sm:text-[10px] font-bold mt-0.5 leading-none">SLIDE</span>
+            </button>
+        </div>
     </div>
-  </div>
 
-  <!-- หน้าต่างตั้งค่า URL เชื่อมต่อ Realtime -->
-  <div id="config-screen" class="overlay hidden">
-    <div class="center-modal pixel-box" style="text-align:left;">
-      <h3 class="title-main" style="font-size:15px;">⚙️ เชื่อมต่อ Realtime Database</h3>
-      <p style="font-size:11px;color:#cbd5e1;margin-bottom:8px;line-height:1.45;">
-        วางลิงก์ <b>Firebase Realtime Database URL</b> (อัปเดตทันทีเสี้ยววินาที) หรือ <b>Google Apps Script Web App URL</b> (อัปเดตสดทุก 5 วินาที):
-      </p>
-      <label class="field-label" for="input-cloud-url">Endpoint URL</label>
-      <input type="text" id="input-cloud-url" class="pixel-input" placeholder="https://...firebasedatabase.app หรือ .../exec" />
-      <div class="btn-row">
-        <button class="btn-play" id="btn-save-url" style="font-size:13px;">💾 บันทึก & เชื่อมต่อ</button>
-        <button class="btn-sec" id="btn-close-url" style="font-size:13px;">ยกเลิก</button>
-      </div>
+    <!-- หน้าจอเริ่มต้น (16-Bit Retro Title Screen) -->
+    <div id="start-screen" class="absolute inset-0 bg-slate-950/90 flex items-center justify-center p-3 sm:p-4 z-30 overflow-y-auto">
+        <div class="pixel-box-gold max-w-lg w-full p-4 sm:p-6 text-white text-center relative my-auto">
+            <!-- แถบป้าย COOKIE RUN PIXEL EDITION -->
+            <div class="inline-block bg-amber-400 text-slate-950 border-2 border-black font-pixel-en text-[10px] sm:text-xs font-bold px-3 py-1 mb-2">
+                ★ PR RUN • 16-BIT EDITION ★
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-bold text-amber-300 tracking-wide drop-shadow-[0_3px_0_#000]">
+                ภารกิจข้าราชการสาว
+            </h1>
+            <p class="text-xs sm:text-sm text-amber-100/90 mt-1">
+                วิ่งอัตโนมัติ • กระโดด 2 จังหวะ • สไลด์หลบกองงานด่วน!
+            </p>
+
+            <!-- แคนวาสพรีวิวตัวละคร Pixel Art ขยายคมชัด -->
+            <div class="my-3 flex justify-center">
+                <div class="w-24 h-28 sm:w-28 sm:h-32 bg-sky-950/90 border-4 border-amber-500/80 flex items-center justify-center relative overflow-hidden shadow-inner">
+                    <canvas id="previewCanvas" width="96" height="112" class="animate-pixel-float"></canvas>
+                </div>
+            </div>
+
+            <!-- ช่องกรอกชื่อเล่นผู้เล่น -->
+            <div class="text-left mb-3">
+                <label for="player-name-input" class="block text-xs sm:text-sm font-bold text-amber-300 mb-1">
+                    ชื่อเล่น / นามเรียกขาน (แสดงบนตารางอันดับสด):
+                </label>
+                <input type="text" id="player-name-input" maxlength="18" placeholder="เช่น น้องเมย์ สารบรรณ" 
+                    class="w-full px-3 py-2 bg-slate-900 border-3 border-amber-400 text-white font-bold text-sm sm:text-base focus:outline-none focus:bg-slate-800">
+            </div>
+
+            <!-- คู่มือการบังคับและไอเทมแนว Cookie Run -->
+            <div class="grid grid-cols-2 gap-1.5 text-left bg-slate-950/80 p-2.5 border-2 border-amber-500/50 mb-4 text-[11px] sm:text-xs">
+                <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center justify-center w-6 h-6 bg-amber-400 text-slate-950 font-bold border border-black shrink-0">▲</span>
+                    <span><b>กระโดด:</b> กด 2 ครั้งโดดสูง</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center justify-center w-6 h-6 bg-sky-400 text-slate-950 font-bold border border-black shrink-0">▼</span>
+                    <span><b>สไลด์:</b> กดค้างหลบป้ายบน</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <canvas data-icon="memo" width="24" height="24" class="w-6 h-6 shrink-0"></canvas>
+                    <span><b>เอกสาร/พาน:</b> +100~300</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <canvas data-icon="snack" width="24" height="24" class="w-6 h-6 shrink-0"></canvas>
+                    <span><b>ขนมเบรก:</b> ฟื้นพลังงาน +25%</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <canvas data-icon="coffee" width="24" height="24" class="w-6 h-6 shrink-0"></canvas>
+                    <span><b>กาแฟเทอร์โบ:</b> ชนทะลุ+ดูด!</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <canvas data-icon="stamp" width="24" height="24" class="w-6 h-6 shrink-0"></canvas>
+                    <span><b>ตราอนุมัติ:</b> คะแนน x2 (10วิ)</span>
+                </div>
+            </div>
+
+            <!-- ปุ่มเริ่มเกม และ ปุ่มดูอันดับสด -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button id="btn-start-game" class="pixel-btn flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base sm:text-lg py-2.5 px-4 flex items-center justify-center gap-2">
+                    <span class="font-pixel-en">▶ START RUN</span>
+                </button>
+                <button id="btn-start-leaderboard" class="pixel-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-base py-2.5 px-4 flex items-center justify-center gap-1.5">
+                    <span>🏆</span> อันดับสด
+                </button>
+            </div>
+        </div>
     </div>
-  </div>
+
+    <!-- หน้าต่างสรุปผลการวิ่ง (Cookie Run Summary Modal) -->
+    <div id="result-modal" class="hidden absolute inset-0 bg-slate-950/85 flex items-center justify-center p-4 z-30">
+        <div class="pixel-box-gold max-w-md w-full p-5 sm:p-6 text-white text-center">
+            <div class="font-pixel-en text-xs text-amber-400 mb-1">RUN COMPLETE!</div>
+            <h2 id="result-title" class="text-2xl font-bold text-white">หมดพลังงานแล้ว!</h2>
+            <p id="result-subtitle" class="text-xs sm:text-sm text-amber-100/80 mt-1">ปฏิบัติหน้าที่สายบริหารและพิธีการได้อย่างเต็มกำลัง</p>
+            
+            <div class="my-4 bg-slate-950/90 border-2 border-amber-400 p-4">
+                <div class="text-xs text-slate-400">คะแนนรวมรอบนี้</div>
+                <div id="result-score" class="font-pixel-en text-3xl sm:text-4xl text-amber-400 my-1.5">0</div>
+                <div id="result-bonus-text" class="text-xs font-bold text-emerald-400">ระยะทางวิ่ง: 0 ม. • ด่านสูงสุด: STAGE 1</div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+                <button id="btn-next-action" class="pixel-btn flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-3 text-sm sm:text-base">
+                    วิ่งรอบใหม่ ▶
+                </button>
+                <button id="btn-result-leaderboard" class="pixel-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 px-3 text-xs sm:text-sm">
+                    🏆 อันดับสด
+                </button>
+                <button id="btn-result-home" class="pixel-btn bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 px-3 text-xs sm:text-sm">
+                    🏠 หน้าแรก
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- หน้าต่างตารางคะแนน Realtime (16-Bit Realtime Leaderboard Modal) -->
+    <div id="leaderboard-modal" class="hidden absolute inset-0 bg-slate-950/90 flex items-center justify-center p-3 sm:p-4 z-40">
+        <div class="pixel-box max-w-lg w-full p-4 sm:p-6 text-white flex flex-col max-h-[86dvh]">
+            <div class="flex items-center justify-between pb-3 border-b-2 border-slate-600">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🏆</span>
+                    <div>
+                        <h3 class="text-base sm:text-xl font-bold text-amber-300">ทำเนียบข้าราชการดีเด่น (สด)</h3>
+                        <p class="text-[11px] text-emerald-400 flex items-center gap-1.5">
+                            <span class="inline-block w-2 h-2 bg-emerald-400 animate-ping"></span>
+                            REALTIME SCOREBOARD • อัปเดตทันที
+                        </p>
+                    </div>
+                </div>
+                <button id="btn-close-leaderboard" class="pixel-btn bg-rose-600 text-white w-8 h-8 font-bold flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+
+            <div id="leaderboard-list" class="flex-1 overflow-y-auto py-3 space-y-2 pr-1">
+                <div class="text-center text-slate-400 py-8 text-sm">กำลังโหลดข้อมูลอันดับแบบเรียลไทม์...</div>
+            </div>
+
+            <div class="pt-3 border-t-2 border-slate-600 flex justify-between items-center text-xs text-slate-300">
+                <span id="leaderboard-total-players">ผู้ร่วมภารกิจ: 0 คน</span>
+                <button id="btn-close-leaderboard-bottom" class="pixel-btn bg-amber-400 text-slate-950 font-bold px-4 py-1.5">
+                    กลับสู่เกม
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
-<script>
-/**
- * ============================================================================
- * วางลิงก์ฐานข้อมูลออนไลน์ตรงนี้ก่อนอัปโหลดขึ้น GitHub (เพื่อให้ทุกคนซิงค์อัตโนมัติ)
- * - Firebase Realtime Database: "https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app"
- * - Google Apps Script Web App: "https://script.google.com/macros/s/xxx/exec"
- * ============================================================================
- */
-const DEFAULT_CLOUD_URL = "";
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-(function () {
-  const shell = document.getElementById('game-shell');
-  const canvas = document.getElementById('game-canvas');
-  const ctx = canvas.getContext('2d');
+    // =========================================================================
+    // 1. FIREBASE REALTIME LEADERBOARD (เก็บข้อมูลคะแนนและอัปเดตสด)
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'thai-gov-pixel-16bit';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let leaderboardData = [];
+    let lastSyncedScore = -1;
 
-  // UI Refs
-  const homeScreen = document.getElementById('home-screen');
-  const gameoverScreen = document.getElementById('gameover-screen');
-  const configScreen = document.getElementById('config-screen');
-  const hud = document.getElementById('hud');
-  const touchControls = document.getElementById('touch-controls');
+    // โหลดชื่อผู้เล่นจาก localStorage (หากเบราว์เซอร์อนุญาต) หรือใช้ค่าเริ่มต้น
+    let playerName = "ข้าราชการสาว";
+    try {
+        const savedName = localStorage.getItem('thai_gov_pixel_player_name');
+        if (savedName) playerName = savedName;
+    } catch (e) {}
 
-  const energyFill = document.getElementById('energy-fill');
-  const hudStage = document.getElementById('hud-stage');
-  const hudTarget = document.getElementById('hud-target');
-  const hudScore = document.getElementById('hud-score');
-  const playerNameInput = document.getElementById('player-name');
+    const nameInput = document.getElementById('player-name-input');
+    nameInput.value = playerName;
 
-  const liveBadge = document.getElementById('live-badge');
-  const liveText = document.getElementById('live-text');
-  const dashLastTime = document.getElementById('dash-last-time');
-  const kpiPlays = document.getElementById('kpi-plays');
-  const kpiTop = document.getElementById('kpi-top');
-  const kpiBest = document.getElementById('kpi-best');
-  const kpiAvg = document.getElementById('kpi-avg');
-  const lbList = document.getElementById('lb-list');
+    async function initFirebase() {
+        try {
+            if (typeof __firebase_config !== 'undefined') {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
 
-  // Storage Keys
-  const KEYS = {
-    NAME: 'pr16_name',
-    SCORES: 'pr16_scores',
-    BEST: 'pr16_best',
-    URL: 'pr16_cloud_url'
-  };
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
 
-  let cloudUrl = localStorage.getItem(KEYS.URL) || DEFAULT_CLOUD_URL;
-  playerNameInput.value = localStorage.getItem(KEYS.NAME) || '';
-
-  // ===== 1. TRUE 16-BIT PIXEL SPRITE GENERATOR =====
-  function buildPixelSprite(palette, rows, pixelScale) {
-    const h = rows.length;
-    const w = rows[0].length;
-    const off = document.createElement('canvas');
-    off.width = w * pixelScale;
-    off.height = h * pixelScale;
-    const octx = off.getContext('2d');
-    octx.imageSmoothingEnabled = false;
-    for (let y = 0; y < h; y++) {
-      const row = rows[y];
-      for (let x = 0; x < w; x++) {
-        const ch = row[x];
-        if (ch !== '.' && palette[ch]) {
-          octx.fillStyle = palette[ch];
-          octx.fillRect(x * pixelScale, y * pixelScale, pixelScale, pixelScale);
+                // Rule 1 & Rule 2: ใช้ path มาตรฐาน และเรียงลำดับใน JS
+                const scoresCol = collection(db, 'artifacts', appId, 'public', 'data', 'scores');
+                onSnapshot(scoresCol, (snapshot) => {
+                    const list = [];
+                    snapshot.forEach((docSnap) => {
+                        list.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    list.sort((a, b) => (b.highScore || 0) - (a.highScore || 0));
+                    leaderboardData = list;
+                    renderLeaderboardUI();
+                }, (err) => {
+                    console.error("Realtime listener error:", err);
+                });
+            }
+        } catch (err) {
+            console.warn("Offline fallback mode:", err);
         }
-      }
-    }
-    return off;
-  }
-
-  const PAL = {
-    H: '#1e1b4b', // Dark Hair
-    S: '#fed7aa', // Skin
-    E: '#0f172a', // Eye / Shoe
-    C: '#fdba74', // Cheek
-    K: '#a3874e', // Khaki Shirt
-    D: '#786238', // Khaki Skirt / Shadow
-    B: '#451a03', // Belt / Epaulette
-    W: '#ffffff', // White
-    R: '#ef4444', // Red Garuda / Tag
-    U: '#2563eb', // Blue Folder
-    O: '#f59e0b', // Amber Folder
-    G: '#10b981', // Green Folder
-    P: '#f472b6', // Pink Snack
-    L: '#fbcfe8', // Light Pink
-    Y: '#fde047', // Gold Ribbon
-    A: '#38bdf8', // Ice Blue Straw
-    T: '#78350f'  // Coffee Brown
-  };
-
-  // 16x22 Pixel Civil Servant Sprites (Scale 3 -> 48x66 px)
-  const SPRITES = {
-    run1: buildPixelSprite(PAL, [
-      '....HHHHHH......',
-      '...HHHHHHHH.....',
-      '.HHHHHHHHHHH....',
-      'HHHSSSSSSSSHH...',
-      'HHSSSSSSSSESHH..',
-      '.HSSSSSSSSSS....',
-      '..SSSSSSSSS.....',
-      '...BBBB.BBBB....',
-      '..KKKKKKKKKKK...',
-      '..KKKKKKKKKKK...',
-      '..KKKKKKKKKKK...',
-      '...BBBBBBBBB....',
-      '...DDDDDDDDD....',
-      '...DDDDDDDDD....',
-      '...DDDDDDDDD....',
-      '....SS....SS....',
-      '...SS......SS...',
-      '..EE........EE..',
-      '.EEE........EEE.',
-      '................'
-    ], 3),
-    run2: buildPixelSprite(PAL, [
-      '....HHHHHH......',
-      '...HHHHHHHH.....',
-      '.HHHHHHHHHHH....',
-      'HHHSSSSSSSSHH...',
-      'HHSSSSSSSSESHH..',
-      '.HSSSSSSSSSS....',
-      '..SSSSSSSSS.....',
-      '...BBBB.BBBB....',
-      '..KKKKKKKKKKK...',
-      '..KKKKKKKKKKK...',
-      '..KKKKKKKKKKK...',
-      '...BBBBBBBBB....',
-      '...DDDDDDDDD....',
-      '...DDDDDDDDD....',
-      '...DDDDDDDDD....',
-      '.....SS..SS.....',
-      '.....SS..SS.....',
-      '....EEE..EEE....',
-      '................',
-      '................'
-    ], 3),
-    jump: buildPixelSprite(PAL, [
-      '....HHHHHH......',
-      '...HHHHHHHH.....',
-      '.HHHHHHHHHHH..KK',
-      'HHHSSSSSSSSHH.KK',
-      'HHSSSSSSSSESHHK.',
-      '.HSSSSSSSSSSKK..',
-      '..SSSSSSSSSK....',
-      '...BBBB.BBBB....',
-      '..KKKKKKKKKK....',
-      '..KKKKKKKKKK....',
-      '...BBBBBBBBB....',
-      '...DDDDDDDDD....',
-      '...DDDDDDDDD....',
-      '..SS......SS....',
-      '.EEE......EEE...',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................'
-    ], 3),
-    slide: buildPixelSprite(PAL, [
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-      '..........HHHHHH',
-      '.........HHHHHHH',
-      '.......HHHHHHHHH',
-      '......HHSSSSSSSH',
-      'EE...DDDDKKKKKKK',
-      'EEE.DDDDDKKKKKKK',
-      'EE.DDDDDDKKKKKKB',
-      '................'
-    ], 3),
-    memo: buildPixelSprite(PAL, [
-      '.WWWWWWWW.',
-      'WWWWWWWWWW',
-      'WWWWRRWWWW',
-      'WWWWRRWWWW',
-      'WWWWWWWWWW',
-      'WWBBBBBBWW',
-      'WWWWWWWWWW',
-      'WWBBBBWWWW',
-      'WWWWWWWWWW',
-      '.WWWWWWWW.'
-    ], 3),
-    snack: buildPixelSprite(PAL, [
-      '....YYYY....',
-      '..YYYYYYYY..',
-      '.LLLLLLLLLL.',
-      'LLLLYYYYLLLL',
-      'PPPPYYYYPPPP',
-      'PPPPYYYYPPPP',
-      'PPPPYYYYPPPP',
-      'PPPPYYYYPPPP',
-      '.PPPPPPPPPP.'
-    ], 3),
-    coffee: buildPixelSprite(PAL, [
-      '.....AA.....',
-      '....AA......',
-      '..WWWWWWWW..',
-      '.WWWWWWWWWW.',
-      '..OOOOOOOO..',
-      '..TTTTTTTT..',
-      '..TTTTTTTT..',
-      '...TTTTTT...',
-      '...TTTTTT...',
-      '....TTTT....'
-    ], 3),
-    folderLow: buildPixelSprite(PAL, [
-      '.OOOOOOOOOOOO.',
-      'OOOWWWWWWWWOOR',
-      'OOOOOOOOOOOOOR',
-      'OOOOOOOOOOOO..',
-      'UUUUUUUUUUUUUU',
-      'UUUWWWWWWWWUUU',
-      'UUUUUUUUUUUUUU',
-      'UUUUUUUUUUUUUU',
-      'GGGGGGGGGGGGGG',
-      'GGGWWWWWWWWGGG',
-      'GGGGGGGGGGGGGG',
-      'GGGGGGGGGGGGGG'
-    ], 4)
-  };
-
-  // ===== 2. DYNAMIC RESPONSIVE PIXEL CANVAS (PORTRAIT & LANDSCAPE) =====
-  let W = 760;
-  let H = 420;
-  let GROUND_Y = 348;
-
-  function resizeCanvas() {
-    const rect = shell.getBoundingClientRect();
-    const cw = Math.max(300, rect.width);
-    const ch = Math.max(360, rect.height);
-    const isPortrait = cw < ch;
-
-    if (isPortrait) {
-      W = 340;
-      H = Math.max(480, Math.min(680, Math.round(W * (ch / cw))));
-      GROUND_Y = H - 86;
-    } else {
-      H = 420;
-      W = Math.max(540, Math.min(860, Math.round(H * (cw / ch))));
-      GROUND_Y = H - 72;
     }
 
-    canvas.width = W;
-    canvas.height = H;
+    async function syncScoreToCloud(score, level, statusText = "กำลังปฏิบัติภารกิจ") {
+        if (!db || !currentUser) return;
+        try {
+            const existing = leaderboardData.find(item => item.id === currentUser.uid);
+            const bestScore = existing ? Math.max(existing.highScore || 0, score) : score;
+            const bestLevel = existing ? Math.max(existing.maxLevel || 1, level) : level;
+
+            const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'scores', currentUser.uid);
+            await setDoc(userDocRef, {
+                name: playerName || "ข้าราชการสาว",
+                currentScore: score,
+                highScore: bestScore,
+                maxLevel: bestLevel,
+                status: statusText,
+                updatedAt: Date.now()
+            }, { merge: true });
+        } catch (e) {
+            console.error("Sync score failed:", e);
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"']/g, m => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+    }
+
+    function renderLeaderboardUI() {
+        const tickerEl = document.getElementById('live-top3-list');
+        if (leaderboardData.length === 0) {
+            tickerEl.innerHTML = `<span class="text-slate-300">ยังไม่มีสถิติ เริ่มเล่นเพื่อครองอันดับ 1!</span>`;
+        } else {
+            const top3 = leaderboardData.slice(0, 3);
+            const medals = ['🥇', '🥈', '🥉'];
+            tickerEl.innerHTML = top3.map((p, idx) => `
+                <span class="inline-flex items-center gap-1 ${p.id === currentUser?.uid ? 'text-amber-300 font-bold' : ''}">
+                    <span>${medals[idx]}</span>
+                    <span>${escapeHtml(p.name)}</span>
+                    <span class="font-pixel-en text-amber-400 text-[10px]">${(p.highScore || 0).toLocaleString()}</span>
+                </span>
+            `).join('<span class="text-slate-600">•</span>');
+        }
+
+        const listEl = document.getElementById('leaderboard-list');
+        const totalEl = document.getElementById('leaderboard-total-players');
+        totalEl.textContent = `ผู้ร่วมภารกิจทั้งหมด: ${leaderboardData.length} คน`;
+
+        if (leaderboardData.length === 0) {
+            listEl.innerHTML = `<div class="text-center text-slate-400 py-8">ยังไม่มีข้อมูลคะแนนในระบบ</div>`;
+            return;
+        }
+
+        listEl.innerHTML = leaderboardData.map((p, idx) => {
+            const isMe = currentUser && p.id === currentUser.uid;
+            const isRecent = (Date.now() - (p.updatedAt || 0)) < 25000;
+            let rankBadge = `<span class="w-7 h-7 bg-slate-800 border-2 border-slate-600 text-slate-300 font-pixel-en text-xs flex items-center justify-center">${idx + 1}</span>`;
+            if (idx === 0) rankBadge = `<span class="text-xl">🥇</span>`;
+            else if (idx === 1) rankBadge = `<span class="text-xl">🥈</span>`;
+            else if (idx === 2) rankBadge = `<span class="text-xl">🥉</span>`;
+
+            return `
+                <div class="flex items-center justify-between p-2.5 border-2 ${isMe ? 'bg-amber-500/20 border-amber-400' : 'bg-slate-900/90 border-slate-700'}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 flex justify-center shrink-0">${rankBadge}</div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm sm:text-base truncate flex items-center gap-1.5 ${isMe ? 'text-amber-300' : 'text-white'}">
+                                <span>${escapeHtml(p.name)}</span>
+                                ${isMe ? '<span class="text-[10px] bg-amber-400 text-slate-950 px-1.5 py-0.5 font-bold">YOU</span>' : ''}
+                            </div>
+                            <div class="text-[11px] text-slate-400 flex items-center gap-2">
+                                <span>STAGE ${p.maxLevel || 1}</span>
+                                <span>•</span>
+                                <span class="${isRecent ? 'text-emerald-400 font-bold' : 'text-slate-400'}">
+                                    ${isRecent ? '● ' + escapeHtml(p.status || 'กำลังเล่น') : 'บันทึกแล้ว'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0 ml-2">
+                        <div class="font-pixel-en text-sm sm:text-base text-amber-400">${(p.highScore || 0).toLocaleString()}</div>
+                        <div class="text-[10px] text-slate-400">HIGH SCORE</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // =========================================================================
+    // 2. 16-BIT CHIPTUNE WEB AUDIO SYNTHESIZER (SFX + BGM LOOP)
+    // =========================================================================
+    class ChiptuneEngine {
+        constructor() {
+            this.ctx = null;
+            this.bgmEnabled = true;
+            this.bgmTimer = null;
+            this.noteIndex = 0;
+            this.melody = [
+                { f: 523.25, d: 0.14 }, { f: 659.25, d: 0.14 }, { f: 783.99, d: 0.14 }, { f: 0, d: 0.14 },
+                { f: 659.25, d: 0.14 }, { f: 783.99, d: 0.14 }, { f: 1046.5, d: 0.28 }, { f: 0, d: 0.14 },
+                { f: 880.00, d: 0.14 }, { f: 783.99, d: 0.14 }, { f: 659.25, d: 0.14 }, { f: 587.33, d: 0.14 },
+                { f: 659.25, d: 0.28 }, { f: 523.25, d: 0.28 }, { f: 0, d: 0.14 }, { f: 392.00, d: 0.14 },
+                { f: 523.25, d: 0.14 }, { f: 587.33, d: 0.14 }, { f: 659.25, d: 0.14 }, { f: 783.99, d: 0.14 },
+                { f: 880.00, d: 0.28 }, { f: 783.99, d: 0.14 }, { f: 659.25, d: 0.14 }, { f: 587.33, d: 0.28 },
+                { f: 659.25, d: 0.14 }, { f: 587.33, d: 0.14 }, { f: 523.25, d: 0.42 }, { f: 0, d: 0.14 }
+            ];
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        playSquare(freqStart, freqEnd, dur, vol = 0.08, delay = 0, wave = 'square') {
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(freqStart, now);
+            if (freqEnd !== freqStart) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + dur);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur);
+        }
+
+        startBGM() {
+            this.init();
+            if (this.bgmTimer) clearInterval(this.bgmTimer);
+            this.bgmTimer = setInterval(() => {
+                if (!this.bgmEnabled || !game.running) return;
+                const note = this.melody[this.noteIndex % this.melody.length];
+                if (note.f > 0) {
+                    this.playSquare(note.f, note.f, note.d * 0.85, 0.035, 0, 'triangle');
+                    if (this.noteIndex % 2 === 0) {
+                        this.playSquare(note.f * 0.25, note.f * 0.25, 0.12, 0.03, 0, 'square');
+                    }
+                }
+                this.noteIndex++;
+            }, 160);
+        }
+
+        jump() {
+            this.init();
+            this.playSquare(240, 580, 0.14, 0.09, 0, 'square');
+        }
+
+        doubleJump() {
+            this.init();
+            this.playSquare(420, 880, 0.15, 0.09, 0, 'square');
+        }
+
+        slide() {
+            this.init();
+            this.playSquare(320, 140, 0.1, 0.06, 0, 'triangle');
+        }
+
+        collectCoin(tier = 1) {
+            this.init();
+            const f1 = tier === 1 ? 987.77 : tier === 2 ? 1174.66 : 1318.51;
+            this.playSquare(f1, f1, 0.07, 0.08, 0, 'square');
+            this.playSquare(f1 * 1.33, f1 * 1.33, 0.14, 0.08, 0.05, 'square');
+        }
+
+        heal() {
+            this.init();
+            this.playSquare(587.33, 880, 0.12, 0.09, 0, 'triangle');
+            this.playSquare(880, 1174.66, 0.16, 0.09, 0.08, 'triangle');
+        }
+
+        powerUp() {
+            this.init();
+            [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, i) => {
+                this.playSquare(freq, freq, 0.1, 0.1, i * 0.05, 'square');
+            });
+        }
+
+        smashObstacle() {
+            this.init();
+            this.playSquare(260, 680, 0.12, 0.1, 0, 'square');
+        }
+
+        hurt() {
+            this.init();
+            this.playSquare(310, 85, 0.3, 0.12, 0, 'sawtooth');
+        }
+
+        stageClear() {
+            this.init();
+            const fanfare = [
+                { f: 523.25, t: 0 }, { f: 659.25, t: 0.09 }, { f: 783.99, t: 0.18 },
+                { f: 1046.5, t: 0.27 }, { f: 1318.51, t: 0.4 }
+            ];
+            fanfare.forEach(n => this.playSquare(n.f, n.f, 0.15, 0.1, n.t, 'square'));
+        }
+    }
+
+    const sfx = new ChiptuneEngine();
+
+    // =========================================================================
+    // 3. DEDICATED 16-BIT PIXEL SPRITE ENGINE (Offscreen Pixel Matrix Baker)
+    // =========================================================================
+    const PALETTE = {
+        '.': null,
+        'O': '#141013',
+        'H': '#1f1b24',
+        'h': '#463c52',
+        'S': '#ffcca8',
+        's': '#e09f79',
+        'W': '#ffffff',
+        'R': '#e63946',
+        'r': '#9e1928',
+        'K': '#d4be98',
+        'k': '#b59b72',
+        'd': '#8c734b',
+        'G': '#ffd166',
+        'g': '#d98a16',
+        'B': '#3a86ff',
+        'b': '#1d3557',
+        'E': '#2ec4b6',
+        'C': '#6f4e37',
+        'c': '#c69c6d',
+        'Y': '#fef08a',
+        'M': '#94a3b8',
+        'm': '#475569'
+    };
+
+    function bakeSprite(matrix, scale = 3, flipX = false) {
+        const rows = matrix.length;
+        const cols = matrix[0].length;
+        const off = document.createElement('canvas');
+        off.width = cols * scale;
+        off.height = rows * scale;
+        const octx = off.getContext('2d');
+        octx.imageSmoothingEnabled = false;
+
+        for (let r = 0; r < rows; r++) {
+            const rowStr = matrix[r];
+            for (let c = 0; c < cols; c++) {
+                const ch = rowStr[c];
+                const color = PALETTE[ch];
+                if (!color) continue;
+                const drawCol = flipX ? (cols - 1 - c) : c;
+                octx.fillStyle = color;
+                octx.fillRect(drawCol * scale, r * scale, scale, scale);
+            }
+        }
+        return off;
+    }
+
+    // --- ตัวละครหลัก: ข้าราชการสาวชุดสีกากี (วิ่ง / กระโดด / กระโดด 2 จังหวะ / สไลด์) ---
+    const HERO_IDLE = [
+        ".....OOOOOOO......",
+        "....OHHHHHHHO.....",
+        "...OHHhhhhHHHO....",
+        "..OHHHHHHHHHHHO...",
+        ".OOOHHSSSSSHHHO...",
+        "OHHOSSSSSSSSSSHO..",
+        "OHHOSSSOSSSOSSHO..",
+        "OHHOSSWOSSWOSSHO..",
+        ".OOOSSsSSSSsSSSO..",
+        "..WOSSSSSSSSSSSO..",
+        "...OOSSSSSSSSOO...",
+        "....OOKKKKKKOO....",
+        "...OGGKKKKKKGGO...",
+        "..OKKdKRRBBKddKO..",
+        ".OSKkdKOOggKdkKSO.",
+        ".OSKkdKKKKKKdkKSO.",
+        ".OSKkdKKKKKKdkKSO.",
+        ".OsOOdGGGGGGdOOsO.",
+        "..OOOdddddddddOO..",
+        "....OdddddddddO...",
+        "....OddddOddddO...",
+        "....OddddOddddO...",
+        ".....OSSO.OSSO....",
+        ".....OSSO.OSSO....",
+        "....OOOOO.OOOOO...",
+        "....OOOOO.OOOOO..."
+    ];
+
+    const HERO_RUN_1 = [
+        ".....OOOOOOO......",
+        "....OHHHHHHHO.....",
+        "...OHHhhhhHHHO....",
+        "..OHHHHHHHHHHHO...",
+        ".OOOHHSSSSSHHHO...",
+        "OHHOSSSSSSSSSSHO..",
+        "OHHOSSSOSSSOSSHO..",
+        "OHHOSSWOSSWOSSHO..",
+        ".OOOSSsSSSSsSSSO..",
+        "..WOSSSSSSSSSSSO..",
+        "...OOSSSSSSSSOO...",
+        "....OOKKKKKKOO....",
+        "...OGGKKKKKKGGO...",
+        "..OSKdKRRBBKdKSO..",
+        ".OSSkdKOOggKdkSSO.",
+        ".OO.kdKKKKKKdk.OO.",
+        "....OdGGGGGGdO....",
+        "...OddddddddddO...",
+        "...OddddddddddO...",
+        "..OddddO..OddddO..",
+        ".OSSO.......OSSO..",
+        "OOOOO.......OOOOO.",
+        "OOOOO.......OOOOO.",
+        "..................",
+        "..................",
+        ".................."
+    ];
+
+    const HERO_RUN_2 = [
+        ".....OOOOOOO......",
+        "....OHHHHHHHO.....",
+        "...OHHhhhhHHHO....",
+        "..OHHHHHHHHHHHO...",
+        ".OOOHHSSSSSHHHO...",
+        "OHHOSSSSSSSSSSHO..",
+        "OHHOSSSOSSSOSSHO..",
+        "OHHOSSWOSSWOSSHO..",
+        ".OOOSSsSSSSsSSSO..",
+        "..WOSSSSSSSSSSSO..",
+        "...OOSSSSSSSSOO...",
+        "....OOKKKKKKOO....",
+        "...OGGKKKKKKGGO...",
+        "...OKKdRRBBKddKO..",
+        "...OKkdOOggKdkKO..",
+        "...OKkdKKKKKdkKO..",
+        "....OdGGGGGGdO....",
+        "....OddddddddO....",
+        "....OddddddddO....",
+        ".....OddOddO......",
+        ".....OSSOSSO......",
+        "....OOOOOOOOO.....",
+        "....OOOOOOOOO.....",
+        "..................",
+        "..................",
+        ".................."
+    ];
+
+    const HERO_JUMP = [
+        "..............OO..",
+        ".....OOOOOOO.OSSO.",
+        "....OHHHHHHHOSSO..",
+        "...OHHhhhhHHHdKO..",
+        "..OHHHHHHHHHHdKO..",
+        ".OOOHHSSSSSHHdKO..",
+        "OHHOSSSSSSSSSdKO..",
+        "OHHOSSSOSSSOSSHO..",
+        "OHHOSSWOSSWOSSHO..",
+        ".OOOSSsSSSSsSSSO..",
+        "..WOSSSSSSSSSSSO..",
+        "...OOSSSSSSSSOO...",
+        "..OOOKKKKKKKOO....",
+        ".OSSGGKKKKKKGGO...",
+        "OSSO.dKRRBBKddO...",
+        ".OO..dKOOggKdkO...",
+        ".....dKKKKKKdkO...",
+        ".....OdGGGGGGdO...",
+        "....OdddddddddO...",
+        "...OddddO.OddddO..",
+        "..OSSO.......OSSO.",
+        ".OOOOO.......OOOOO",
+        "..................",
+        "..................",
+        "..................",
+        ".................."
+    ];
+
+    // ท่าสไลด์ก้มต่ำหลบสิ่งกีดขวางด้านบน (24x14 Pixel Matrix)
+    const HERO_SLIDE = [
+        "........................",
+        ".......OOOOOOO..........",
+        "......OHHHHHHHO.........",
+        ".....OHHhhhhHHHO........",
+        "....OOOHHSSSSSHHO.......",
+        "...OHHOSSSSSSSSSHO......",
+        "...OHHOSSWOSSWOSSHO.....",
+        "....OOOSSsSSSSsSSSO.....",
+        ".....OOOKKKKKKOOOO......",
+        "...OOKKGGKKKKGGOOSSO....",
+        ".OOdddddKRRBBKKOOOO.....",
+        "OOddddddddGGGGddOOOOOO..",
+        ".OOOOOOOOOOOOOOOOOOOOOO.",
+        "........................"
+    ];
+
+    // --- ไอเทมและศัตรู (16x16 Pixel Matrices) ---
+    const SPRITE_MEMO = [
+        "..OOOOOOOOOOOO..",
+        ".OYYYYYYYYYYYYO.",
+        ".OYWWWWWWWWWWYO.",
+        ".OYWOOOOOOOWWYO.",
+        ".OYWWWWWWWWWWYO.",
+        ".OYWOOOOOOOOWYO.",
+        ".OYWWWWWWWWWWYO.",
+        ".OYWOOOOOWWWYYO.",
+        ".OYWWWWWWWRRYYO.",
+        ".OYWOOOOWRRRRYO.",
+        ".OYWWWWWWWRRYYO.",
+        ".OYWWWWWWWWWWYO.",
+        ".OYYYYYYYYYYYYO.",
+        "..OOOOOOOOOOOO..",
+        "................",
+        "................"
+    ];
+
+    const SPRITE_AV = [
+        "......OOOO......",
+        ".....OMMMMO.....",
+        ".....OMbbMO.....",
+        ".....OMMMMO.....",
+        "......OmmO......",
+        "..OOOOOOOOOOOO..",
+        ".OMMMMMMMMMMMMO.",
+        ".OMmMMMMMMMMmMO.",
+        ".OMmMMOOOOOMmMO.",
+        ".OMmMObbbbOMmMO.",
+        ".OMmMObWWbOMmMO.",
+        ".OMmMObbbbOMmMO.",
+        ".OMmMMOOOOOMmMO.",
+        ".OMMMMMMMMMMMMO.",
+        "..OOOOOOOOOOOO..",
+        "................"
+    ];
+
+    const SPRITE_TRAY = [
+        ".......OO.......",
+        "......OGGO......",
+        ".....OGYYGO.....",
+        "....OGGYYGGO....",
+        "...OGGGYYGGGO...",
+        "..OGGGGYYGGGGO..",
+        ".OGGGGGGGGGGGGO.",
+        "OOGGGGGGGGGGGGOO",
+        ".OOOOOOOOOOOOOO.",
+        "...OGGGGGGGGO...",
+        "....OggggggO....",
+        ".....OGGGGO.....",
+        "....OGGggGGO...",
+        "...OGGGGGGGGO...",
+        "..OOOOOOOOOOOO..",
+        "................"
+    ];
+
+    const SPRITE_COFFEE = [
+        ".........OO.....",
+        "........ORRO....",
+        ".......ORRO.....",
+        "..OOOOOOOOOOOO..",
+        ".OWWWWWWWWWWWWO.",
+        "..OOOOOOOOOOOO..",
+        "...OCCCCCCCCO...",
+        "...OCCCCCCCCO...",
+        "...OccccccccO...",
+        "...OccccccccO...",
+        "....OCCCCCCOO...",
+        "....OCCCCCCCO...",
+        "....OcccccccO...",
+        ".....OOOOOOO....",
+        "................",
+        "................"
+    ];
+
+    // กล่องขนมเบรกประชุม (Energy Snack Box ฟื้นพลังงาน)
+    const SPRITE_SNACK = [
+        ".....OOOOOO.....",
+        "....OEEEEEEO....",
+        "...OEEEEEEEEO...",
+        "..OOOOOOOOOOOO..",
+        ".OWWWWWWWWWWWWO.",
+        ".OWRROWWWWWRRWO.",
+        ".OWRRROWWWRRRWO.",
+        ".OWRRRRRRRRRRWO.",
+        ".OWWRRRRRRRRWWO.",
+        ".OWWWRRRRRRWWWO.",
+        ".OWWWWRRRRWWWWO.",
+        ".OWWWWWRRWWWWWO.",
+        ".OWWWWWWWWWWWWO.",
+        "..OOOOOOOOOOOO..",
+        "................",
+        "................"
+    ];
+
+    const SPRITE_STAMP = [
+        ".....OOOOOO.....",
+        "....ORRRRRRO....",
+        "....ORrrrrRO....",
+        ".....ORRRRO.....",
+        "......OOOO......",
+        "......OggO......",
+        "......OggO......",
+        "..OOOOOOOOOOOO..",
+        ".OGGGGGGGGGGGGO.",
+        ".OggggggggggggO.",
+        ".OOOOOOOOOOOOOO.",
+        "..ORRRRRRRRRRO..",
+        "..OOOOOOOOOOOO..",
+        "................",
+        "................",
+        "................"
+    ];
+
+    const SPRITE_FOLDER_1 = [
+        "...OOOOOOOOOO...",
+        "..OYYYYYYYYYYO..",
+        ".OYYYYRRRRYYYYO.",
+        ".OYYYYRRRRYYYYO.",
+        "OOOOOOOOOOOOOOO.",
+        "ORRRRRRRRRRRRRRO",
+        "ORWWWWWWWWWWWWRO",
+        "ORROOORRRROOORRO",
+        "OROWWORRRROWWORD",
+        "ORRRRRRRRRRRRRRO",
+        "OOOOOOOOOOOOOOOO",
+        "OGGGGGGGGGGGGGGO",
+        "OGWWWWWWWWWWWWGO",
+        "OOOOOOOOOOOOOOOO",
+        "...OOO....OOO...",
+        "..OOOO....OOOO.."
+    ];
+
+    const SPRITE_FOLDER_2 = [
+        "...OOOOOOOOOO...",
+        "..OYYYYYYYYYYO..",
+        ".OYYYYRRRRYYYYO.",
+        ".OYYYYRRRRYYYYO.",
+        "OOOOOOOOOOOOOOO.",
+        "ORRRRRRRRRRRRRRO",
+        "ORWWWWWWWWWWWWRO",
+        "ORROOORRRROOORRO",
+        "OROWWORRRROWWORD",
+        "ORRRRRRRRRRRRRRO",
+        "OOOOOOOOOOOOOOOO",
+        "OGGGGGGGGGGGGGGO",
+        "OGWWWWWWWWWWWWGO",
+        "OOOOOOOOOOOOOOOO",
+        "....OOO..OOO....",
+        "....OOOO.OOOO..."
+    ];
+
+    const BAKED = {
+        heroIdleR: bakeSprite(HERO_IDLE, 3, false),
+        heroRun1R: bakeSprite(HERO_RUN_1, 3, false),
+        heroRun2R: bakeSprite(HERO_RUN_2, 3, false),
+        heroJumpR: bakeSprite(HERO_JUMP, 3, false),
+        heroSlideR: bakeSprite(HERO_SLIDE, 3, false),
+        memo: bakeSprite(SPRITE_MEMO, 2, false),
+        av: bakeSprite(SPRITE_AV, 2, false),
+        tray: bakeSprite(SPRITE_TRAY, 2, false),
+        coffee: bakeSprite(SPRITE_COFFEE, 2, false),
+        snack: bakeSprite(SPRITE_SNACK, 2, false),
+        stamp: bakeSprite(SPRITE_STAMP, 2, false),
+        folder1: bakeSprite(SPRITE_FOLDER_1, 2.5, false),
+        folder2: bakeSprite(SPRITE_FOLDER_2, 2.5, false)
+    };
+
+    function renderGuideIcons() {
+        const iconMap = {
+            memo: BAKED.memo,
+            snack: BAKED.snack,
+            coffee: BAKED.coffee,
+            stamp: BAKED.stamp
+        };
+        document.querySelectorAll('canvas[data-icon]').forEach(c => {
+            const key = c.getAttribute('data-icon');
+            const img = iconMap[key];
+            if (img) {
+                const ictx = c.getContext('2d');
+                ictx.imageSmoothingEnabled = false;
+                ictx.clearRect(0, 0, c.width, c.height);
+                ictx.drawImage(img, 0, 0, c.width, c.height);
+            }
+        });
+    }
+
+    function renderStartPreview() {
+        const pCanvas = document.getElementById('previewCanvas');
+        if (!pCanvas) return;
+        const pCtx = pCanvas.getContext('2d');
+        pCtx.imageSmoothingEnabled = false;
+        let tick = 0;
+        function loopPreview() {
+            if (document.getElementById('start-screen').classList.contains('hidden')) return;
+            tick++;
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            const sprite = (Math.floor(tick / 10) % 2 === 0) ? BAKED.heroRun1R : BAKED.heroRun2R;
+            pCtx.drawImage(sprite, 21, 14, 54, 78);
+            requestAnimationFrame(loopPreview);
+        }
+        loopPreview();
+    }
+
+    // =========================================================================
+    // 4. ข้อมูลฉากวิ่งต่อเนื่อง (COOKIE RUN SEAMLESS STAGES)
+    // =========================================================================
+    const LEVELS_CONFIG = [
+        {
+            id: 1,
+            name: "STAGE 1: โถงงานสารบรรณ",
+            theme: "wood_hall",
+            skyTop: "#fde68a",
+            skyBottom: "#d97706",
+            groundMain: "#78350f",
+            groundTop: "#b45309",
+            groundTrim: "#fbbf24"
+        },
+        {
+            id: 2,
+            name: "STAGE 2: ห้องประชุมและเตรียมโสตฯ",
+            theme: "auditorium",
+            skyTop: "#134e4a",
+            skyBottom: "#1e1b4b",
+            groundMain: "#1e293b",
+            groundTop: "#dc2626",
+            groundTrim: "#fca5a5"
+        },
+        {
+            id: 3,
+            name: "STAGE 3: ลานพิธีการกลางแจ้ง",
+            theme: "ceremony_plaza",
+            skyTop: "#0284c7",
+            skyBottom: "#bae6fd",
+            groundMain: "#475569",
+            groundTop: "#dc2626",
+            groundTrim: "#fbbf24"
+        }
+    ];
+
+    // =========================================================================
+    // 5. COOKIE RUN AUTO-RUNNER ENGINE & PHYSICS
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
 
-    if (!gameRunning) {
-      player.y = GROUND_Y;
-      drawScene();
+    let canvasWidth = window.innerWidth;
+    let canvasHeight = window.innerHeight;
+
+    function resizeCanvas() {
+        canvasWidth = window.innerWidth;
+        canvasHeight = window.innerHeight;
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        ctx.imageSmoothingEnabled = false;
     }
-  }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
-  // ===== 3. RETRO CHIPTUNE SFX =====
-  let sfxOn = true;
-  let audioCtx = null;
+    const game = {
+        running: false,
+        stageNumber: 1,
+        score: 0,
+        distance: 0,
+        cameraX: 0,
+        groundY: 0,
+        frameCount: 0,
+        energy: 100,
+        maxEnergy: 100,
+        blastTimer: 0,
+        x2Timer: 0,
+        nextSpawnX: 550,
+        nextStageAt: 3600,
+        stageBannerTimer: 0,
+        stageBannerText: "",
+        particles: [],
+        floatingTexts: [],
+        groundSegments: [],
+        items: [],
+        obstacles: []
+    };
 
-  function playTone(type) {
-    if (!sfxOn) return;
-    try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      const t = audioCtx.currentTime;
+    const player = {
+        x: 120,
+        y: 200,
+        width: 48,
+        height: 76,
+        vy: 0,
+        baseSpeed: 6.4,
+        jumpForce: -13.6,
+        doubleJumpForce: -12.2,
+        jumpCount: 0,
+        maxJumps: 2,
+        grounded: false,
+        isSliding: false,
+        spinAngle: 0,
+        invulnTimer: 0,
+        trail: []
+    };
 
-      if (type === 'jump' || type === 'djump') {
-        osc.type = 'square';
-        const base = type === 'jump' ? 290 : 450;
-        osc.frequency.setValueAtTime(base, t);
-        osc.frequency.exponentialRampToValueAtTime(base * 2, t + 0.11);
-        gain.gain.setValueAtTime(0.07, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-        osc.start(t); osc.stop(t + 0.12);
-      } else if (type === 'memo') {
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(780, t);
-        osc.frequency.setValueAtTime(1040, t + 0.05);
-        gain.gain.setValueAtTime(0.08, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
-        osc.start(t); osc.stop(t + 0.11);
-      } else if (type === 'snack') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(523, t);
-        osc.frequency.setValueAtTime(659, t + 0.06);
-        osc.frequency.setValueAtTime(784, t + 0.12);
-        gain.gain.setValueAtTime(0.08, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-        osc.start(t); osc.stop(t + 0.2);
-      } else if (type === 'turbo') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(320, t);
-        osc.frequency.exponentialRampToValueAtTime(1180, t + 0.28);
-        gain.gain.setValueAtTime(0.09, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-        osc.start(t); osc.stop(t + 0.3);
-      } else if (type === 'hit') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(160, t);
-        osc.frequency.exponentialRampToValueAtTime(55, t + 0.22);
-        gain.gain.setValueAtTime(0.12, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-        osc.start(t); osc.stop(t + 0.24);
-      }
-    } catch (e) {}
-  }
+    const keys = { jumpPressed: false, slide: false };
 
-  // ===== 4. REALTIME DASHBOARD ENGINE (SSE + LIVE POLLING) =====
-  let pollInterval = null;
-  let firebaseStream = null;
-  let currentTopScore = 0;
-
-  function getLocalScores() {
-    try {
-      return JSON.parse(localStorage.getItem(KEYS.SCORES) || '[]');
-    } catch (e) {
-      return [];
-    }
-  }
-
-  function saveLocalRun(run) {
-    const list = getLocalScores();
-    list.push(run);
-    list.sort((a, b) => b.score - a.score);
-    const trimmed = list.slice(0, 40);
-    localStorage.setItem(KEYS.SCORES, JSON.stringify(trimmed));
-
-    const prevBest = Number(localStorage.getItem(KEYS.BEST) || 0);
-    if (run.score > prevBest) {
-      localStorage.setItem(KEYS.BEST, String(run.score));
-    }
-    return trimmed;
-  }
-
-  function timeAgo(iso) {
-    if (!iso) return '';
-    const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-    if (diffSec < 60) return 'เมื่อสักครู่';
-    if (diffSec < 3600) return `${Math.floor(diffSec / 60)} นาทีที่แล้ว`;
-    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} ชม.ที่แล้ว`;
-    return `${Math.floor(diffSec / 86400)} วันที่แล้ว`;
-  }
-
-  function renderDashboardData(rows, totalOverride) {
-    const sorted = [...rows].sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
-    const total = totalOverride != null ? totalOverride : sorted.length;
-    const top1 = sorted.length > 0 ? Number(sorted[0].score || 0) : 0;
-    const myBest = Number(localStorage.getItem(KEYS.BEST) || 0);
-    const avg = sorted.length > 0
-      ? Math.round(sorted.reduce((acc, r) => acc + Number(r.score || 0), 0) / sorted.length)
-      : 0;
-
-    currentTopScore = top1;
-    hudTarget.textContent = top1 > 0 ? `👑 อันดับ 1: ${top1.toLocaleString()}` : '👑 ชิงอันดับ 1!';
-
-    kpiPlays.textContent = total.toLocaleString();
-    kpiTop.textContent = top1.toLocaleString();
-    kpiBest.textContent = myBest.toLocaleString();
-    kpiAvg.textContent = avg.toLocaleString();
-
-    const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    dashLastTime.textContent = `อัปเดต: ${nowStr}`;
-
-    const top15 = sorted.slice(0, 15);
-    if (top15.length === 0) {
-      lbList.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:12px;padding:24px;">ยังไม่มีคะแนนในตาราง — กดเริ่มวิ่งเป็นคนแรกเลย!</div>';
-      return;
+    function triggerJump() {
+        if (!game.running) return;
+        sfx.init();
+        if (player.jumpCount < player.maxJumps) {
+            player.isSliding = false;
+            if (player.jumpCount === 0) {
+                player.vy = player.jumpForce;
+                sfx.jump();
+                spawnPixelParticles(player.x + 24, player.y + 76, '#f8fafc', 7);
+            } else {
+                player.vy = player.doubleJumpForce;
+                player.spinAngle = Math.PI * 2;
+                sfx.doubleJump();
+                spawnPixelParticles(player.x + 24, player.y + 50, '#fde047', 12);
+                addFloatingText(player.x + 24, player.y - 8, 'DOUBLE JUMP!', '#38bdf8');
+            }
+            player.jumpCount++;
+            player.grounded = false;
+        }
     }
 
-    const myName = (playerNameInput.value || '').trim();
-    lbList.innerHTML = top15.map((r, i) => {
-      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-      const cleanName = String(r.name || 'ผู้เล่น').replace(/[<>&"]/g, '');
-      const isMe = myName && cleanName === myName;
-      const ago = r.timestamp ? ` • ${timeAgo(r.timestamp)}` : '';
-      return `
-        <div class="lb-item ${isMe ? 'highlight' : ''}">
-          <div class="lb-rank">${medal}</div>
-          <div class="lb-info">
-            <div class="lb-name">${cleanName}</div>
-            <div class="lb-sub">${r.stage || 'ด่าน 1'}${ago}</div>
-          </div>
-          <div class="lb-pts">${Number(r.score || 0).toLocaleString()}</div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  async function syncRealtimeDashboard() {
-    const url = (cloudUrl || '').trim();
-    if (!url) {
-      liveBadge.classList.remove('online');
-      liveText.textContent = 'ในเครื่อง';
-      renderDashboardData(getLocalScores());
-      return;
+    function setSlide(active) {
+        if (!game.running) {
+            player.isSliding = false;
+            return;
+        }
+        if (active && !player.isSliding && player.grounded) {
+            sfx.slide();
+            spawnPixelParticles(player.x + 12, game.groundY - 6, '#e2e8f0', 5);
+        }
+        player.isSliding = active && player.grounded;
     }
 
-    try {
-      if (url.includes('firebase')) {
-        const base = url.replace(/\/$/, '');
-        const res = await fetch(`${base}/runs.json`);
-        const data = await res.json();
-        const rows = data ? Object.values(data) : [];
-        liveBadge.classList.add('online');
-        liveText.textContent = 'LIVE สด';
-        renderDashboardData(rows, rows.length);
-      } else {
-        const res = await fetch(`${url}?action=get&t=${Date.now()}`);
-        const json = await res.json();
-        const rows = Array.isArray(json.leaderboard) ? json.leaderboard : [];
-        liveBadge.classList.add('online');
-        liveText.textContent = 'LIVE สด';
-        renderDashboardData(rows, json.totalPlays || rows.length);
-      }
-    } catch (e) {
-      liveBadge.classList.remove('online');
-      liveText.textContent = 'ออฟไลน์';
-      renderDashboardData(getLocalScores());
-    }
-  }
+    function initRunner() {
+        game.groundY = canvasHeight - 72;
+        game.stageNumber = 1;
+        game.score = 0;
+        game.distance = 0;
+        game.cameraX = 0;
+        game.energy = 100;
+        game.blastTimer = 0;
+        game.x2Timer = 0;
+        game.nextSpawnX = 520;
+        game.nextStageAt = 3600;
+        game.stageBannerTimer = 2.5;
+        game.stageBannerText = LEVELS_CONFIG[0].name;
+        game.particles = [];
+        game.floatingTexts = [];
+        game.groundSegments = [{ x: -100, w: 1200 }];
+        game.items = [];
+        game.obstacles = [];
 
-  function startRealtimeListener() {
-    if (pollInterval) clearInterval(pollInterval);
-    if (firebaseStream) {
-      firebaseStream.close();
-      firebaseStream = null;
-    }
+        player.x = Math.min(140, canvasWidth * 0.22);
+        player.y = game.groundY - 76;
+        player.vy = 0;
+        player.jumpCount = 0;
+        player.grounded = true;
+        player.isSliding = false;
+        player.spinAngle = 0;
+        player.invulnTimer = 0;
+        player.trail = [];
 
-    syncRealtimeDashboard();
-
-    const url = (cloudUrl || '').trim();
-    if (url.includes('firebase')) {
-      // True SSE Push Stream from Firebase Realtime Database
-      try {
-        const base = url.replace(/\/$/, '');
-        firebaseStream = new EventSource(`${base}/runs.json`);
-        firebaseStream.addEventListener('put', () => syncRealtimeDashboard());
-        firebaseStream.addEventListener('patch', () => syncRealtimeDashboard());
-      } catch (e) {}
+        // เติมแพทเทิร์นช่วงเริ่มต้นล่วงหน้า
+        while (game.nextSpawnX < 2400) {
+            spawnCookieRunPattern();
+        }
+        updateHUD();
     }
 
-    // Auto-poll every 5 seconds for live updates
-    pollInterval = setInterval(() => {
-      if (!homeScreen.classList.contains('hidden')) {
-        syncRealtimeDashboard();
-      }
-    }, 5000);
-  }
+    // สร้างชุดสิ่งกีดขวางและแถวไอเทมสไตล์ Cookie Run (กระโดด / โดด 2 จังหวะ / สไลด์)
+    function spawnCookieRunPattern() {
+        const gY = game.groundY;
+        const startX = game.nextSpawnX;
+        const patternType = Math.floor(Math.random() * 5);
 
-  async function pushScoreOnline(entry) {
-    const localRows = saveLocalRun(entry);
-    renderDashboardData(localRows);
+        if (patternType === 0) {
+            // Pattern A: ป้ายแขวนด้านบน -> บังคับ SLIDE ก้มหลบ พร้อมแถวบันทึกข้อความใต้ป้าย!
+            const len = 520;
+            game.groundSegments.push({ x: startX, w: len + 120 });
 
-    const url = (cloudUrl || '').trim();
-    if (!url) return 'บันทึกในเครื่องเรียบร้อย (กด ⚙️ เพื่อเปิดซิงค์ออนไลน์)';
+            game.obstacles.push({
+                type: 'overhead_banner',
+                x: startX + 120,
+                y: gY - 175,
+                w: 190,
+                h: 126, // สูงจากพื้น 49px (ยืนสูง 76px จะชน แต่สไลด์สูง 38px รอดสบาย!)
+                smashed: false
+            });
 
-    try {
-      if (url.includes('firebase')) {
-        const base = url.replace(/\/$/, '');
-        await fetch(`${base}/runs.json`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(entry)
-        });
-      } else {
-        await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(entry)
-        });
-      }
-      setTimeout(syncRealtimeDashboard, 400);
-      return '🟢 อัปเดตคะแนนขึ้น Realtime Dashboard แล้ว!';
-    } catch (e) {
-      return 'บันทึกในเครื่องแล้ว (เชื่อมต่อออนไลน์ไม่สำเร็จ)';
-    }
-  }
+            for (let i = 0; i < 6; i++) {
+                game.items.push({
+                    x: startX + 80 + i * 44,
+                    y: gY - 34,
+                    w: 30,
+                    h: 30,
+                    type: i === 5 ? 'av' : 'memo',
+                    collected: false
+                });
+            }
+            game.nextSpawnX = startX + len;
 
-  // ===== 5. GAMEPLAY ENGINE =====
-  const STAGES = [
-    { name: 'ด่าน 1: โถงสารบรรณ', sky1: '#fef3c7', sky2: '#fde68a', pillar: '#d97706', win: '#38bdf8', floor1: '#92400e', floor2: '#78350f', minScore: 0 },
-    { name: 'ด่าน 2: ห้องประชุมโสตฯ', sky1: '#bae6fd', sky2: '#e0f2fe', pillar: '#0284c7', win: '#1e293b', floor1: '#1e3a8a', floor2: '#172554', minScore: 3000 },
-    { name: 'ด่าน 3: ลานพิธีการ', sky1: '#93c5fd', sky2: '#dbeafe', pillar: '#ca8a04', win: '#fef08a', floor1: '#b91c1c', floor2: '#7f1d1d', minScore: 7500 }
-  ];
+        } else if (patternType === 1) {
+            // Pattern B: กองแฟ้มด่วน / สายไฟ 1 ชั้น -> กระโดด 1 จังหวะตามเส้นโค้งไอเทม
+            const len = 460;
+            game.groundSegments.push({ x: startX, w: len + 120 });
 
-  let gameRunning = false;
-  let rafId = null;
-  let lastTs = 0;
+            game.obstacles.push({
+                type: Math.random() < 0.5 ? 'folder_stack' : 'cables',
+                x: startX + 180,
+                y: gY - 46,
+                w: 44,
+                h: 46,
+                smashed: false
+            });
 
-  let score = 0;
-  let energy = 100;
-  let stageIdx = 0;
-  let turboTime = 0;
-  let invulnTime = 0;
-  let scrollX = 0;
-  let obsTimer = 0;
-  let bonusTimer = 1.4;
+            const arcPts = [
+                { dx: 110, dy: -65, t: 'memo' },
+                { dx: 155, dy: -115, t: 'memo' },
+                { dx: 202, dy: -135, t: 'av' },
+                { dx: 250, dy: -115, t: 'memo' },
+                { dx: 295, dy: -65, t: 'memo' }
+            ];
+            arcPts.forEach(p => {
+                game.items.push({
+                    x: startX + p.dx,
+                    y: gY + p.dy,
+                    w: 30,
+                    h: 30,
+                    type: p.t,
+                    collected: false
+                });
+            });
+            game.nextSpawnX = startX + len;
 
-  const player = {
-    x: 54,
-    y: GROUND_Y,
-    vy: 0,
-    w: 42,
-    h: 58,
-    jumps: 0,
-    sliding: false,
-    anim: 0,
-    spin: 0
-  };
+        } else if (patternType === 2) {
+            // Pattern C: กองแฟ้มด่วนสูง 2 ชั้น -> ต้องกระโดด 2 จังหวะ (DOUBLE JUMP) คว้าพานพุ่มทองคำ!
+            const len = 540;
+            game.groundSegments.push({ x: startX, w: len + 120 });
 
-  let obstacles = [];
-  let items = [];
-  let particles = [];
-  let popups = [];
+            game.obstacles.push({
+                type: 'tall_folder',
+                x: startX + 210,
+                y: gY - 92,
+                w: 48,
+                h: 92,
+                smashed: false
+            });
 
-  function triggerJump() {
-    if (!gameRunning) return;
-    player.sliding = false;
-    if (player.jumps < 2) {
-      player.jumps++;
-      player.vy = player.jumps === 1 ? -640 : -580;
-      playTone(player.jumps === 1 ? 'jump' : 'djump');
-      addParticles(player.x + 20, player.y, '#ffffff', 6);
-    }
-  }
+            const highArc = [
+                { dx: 110, dy: -85, t: 'memo' },
+                { dx: 165, dy: -165, t: 'av' },
+                { dx: 225, dy: -215, t: 'tray' },
+                { dx: 285, dy: -165, t: 'av' },
+                { dx: 340, dy: -85, t: 'memo' }
+            ];
+            highArc.forEach(p => {
+                game.items.push({
+                    x: startX + p.dx,
+                    y: gY + p.dy,
+                    w: 32,
+                    h: 32,
+                    type: p.t,
+                    collected: false
+                });
+            });
+            game.nextSpawnX = startX + len;
 
-  function triggerSlide(on) {
-    if (!gameRunning) {
-      player.sliding = false;
-      return;
-    }
-    if (on && player.y >= GROUND_Y - 2) {
-      player.sliding = true;
-    } else if (!on) {
-      player.sliding = false;
-    }
-  }
+        } else if (patternType === 3) {
+            // Pattern D: หลุมกว้าง + ไอเทมพิเศษ (ขนมเบรกฟื้นพลังงาน / กาแฟเทอร์โบ / ตราอนุมัติ)
+            const preW = 140;
+            const pitW = 145;
+            const postW = 240;
+            game.groundSegments.push({ x: startX, w: preW });
+            game.groundSegments.push({ x: startX + preW + pitW, w: postW + 100 });
 
-  // Keyboard Controls
-  window.addEventListener('keydown', (e) => {
-    if (!gameRunning) return;
-    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-      e.preventDefault();
-      if (!e.repeat) triggerJump();
-    } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-      e.preventDefault();
-      triggerSlide(true);
-    } else if (e.code === 'Escape') {
-      returnHome();
-    }
-  });
+            const specials = ['snack', 'coffee', 'stamp'];
+            const chosenSpecial = specials[Math.floor(Math.random() * specials.length)];
 
-  window.addEventListener('keyup', (e) => {
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') triggerSlide(false);
-  });
+            game.items.push({ x: startX + 130, y: gY - 120, w: 30, h: 30, type: 'memo', collected: false });
+            game.items.push({ x: startX + 205, y: gY - 175, w: 34, h: 34, type: chosenSpecial, collected: false });
+            game.items.push({ x: startX + 280, y: gY - 120, w: 30, h: 30, type: 'memo', collected: false });
 
-  // Compact Button Touch/Pointer Controls
-  const btnJump = document.getElementById('btn-jump');
-  const btnSlide = document.getElementById('btn-slide');
+            game.nextSpawnX = startX + preW + pitW + postW;
 
-  btnJump.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    btnJump.classList.add('active');
-    triggerJump();
-  });
-  const releaseJump = () => btnJump.classList.remove('active');
-  btnJump.addEventListener('pointerup', releaseJump);
-  btnJump.addEventListener('pointerleave', releaseJump);
-  btnJump.addEventListener('pointercancel', releaseJump);
-
-  btnSlide.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    btnSlide.classList.add('active');
-    triggerSlide(true);
-  });
-  const releaseSlide = () => {
-    btnSlide.classList.remove('active');
-    triggerSlide(false);
-  };
-  btnSlide.addEventListener('pointerup', releaseSlide);
-  btnSlide.addEventListener('pointerleave', releaseSlide);
-  btnSlide.addEventListener('pointercancel', releaseSlide);
-
-  // Mobile Swipe Gesture Support on Canvas
-  let touchStartY = null;
-  canvas.addEventListener('touchstart', (e) => {
-    if (!gameRunning) return;
-    touchStartY = e.touches[0].clientY;
-  }, { passive: true });
-
-  canvas.addEventListener('touchmove', (e) => {
-    if (!gameRunning || touchStartY === null) return;
-    const dy = e.touches[0].clientY - touchStartY;
-    if (dy < -24) {
-      triggerJump();
-      touchStartY = null;
-    } else if (dy > 24) {
-      triggerSlide(true);
-    }
-  }, { passive: true });
-
-  canvas.addEventListener('touchend', () => {
-    touchStartY = null;
-    triggerSlide(false);
-  });
-
-  function addParticles(x, y, color, count) {
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x, y,
-        vx: (Math.random() - 0.5) * 200,
-        vy: -Math.random() * 170 - 30,
-        sz: 4,
-        color,
-        life: 0.35 + Math.random() * 0.2
-      });
-    }
-  }
-
-  function addPopup(x, y, text, color) {
-    popups.push({ x, y, text, color, life: 0.85 });
-  }
-
-  function spawnWave() {
-    const r = Math.random();
-    const spawnX = W + 24;
-    if (r < 0.38) {
-      // กองแฟ้มเดี่ยว (โดด 1 จังหวะ)
-      obstacles.push({ kind: 'low', x: spawnX, y: GROUND_Y - 48, w: 52, h: 48 });
-      for (let i = -1; i <= 1; i++) {
-        items.push({ kind: 'memo', x: spawnX + 14 + i * 34, y: GROUND_Y - 112 + Math.abs(i) * 16, w: 30, h: 30 });
-      }
-    } else if (r < 0.72) {
-      // หอคอยแฟ้มสูง (โดด 2 จังหวะ)
-      obstacles.push({ kind: 'tall', x: spawnX, y: GROUND_Y - 88, w: 52, h: 88 });
-      for (let i = -1; i <= 1; i++) {
-        items.push({ kind: 'memo', x: spawnX + 14 + i * 38, y: GROUND_Y - 165 + Math.abs(i) * 20, w: 30, h: 30 });
-      }
-    } else {
-      // ป้ายแขวน "เอกสารด่วนที่สุด!" (ต้องสไลด์ลอด)
-      const signBottom = GROUND_Y - 36;
-      obstacles.push({ kind: 'sign', x: spawnX, y: 0, h: signBottom, w: 92 });
-      for (let i = 0; i < 3; i++) {
-        items.push({ kind: 'memo', x: spawnX + 8 + i * 32, y: GROUND_Y - 32, w: 30, h: 30 });
-      }
-    }
-  }
-
-  function spawnBonus() {
-    const kind = Math.random() < 0.64 ? 'snack' : 'coffee';
-    const y = GROUND_Y - (42 + Math.random() * 88);
-    items.push({ kind, x: W + 30, y, w: 34, h: 34 });
-  }
-
-  // ===== 6. PIXEL ART SCENE RENDERER =====
-  function drawScene() {
-    const st = STAGES[stageIdx];
-
-    // Sky / Office Wall
-    const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
-    grad.addColorStop(0, st.sky1);
-    grad.addColorStop(1, st.sky2);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, GROUND_Y);
-
-    // Pixel Pillars & Windows
-    const step = 200;
-    const offX = -(scrollX * 0.45) % step;
-    for (let x = offX - step; x < W + step; x += step) {
-      ctx.fillStyle = st.pillar;
-      ctx.fillRect(Math.floor(x), 36, 24, GROUND_Y - 36);
-      ctx.fillStyle = 'rgba(255,255,255,0.28)';
-      ctx.fillRect(Math.floor(x) + 4, 36, 4, GROUND_Y - 36);
-
-      // Pixel Window / Board
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(Math.floor(x) + 48, 76, 104, 68);
-      ctx.fillStyle = st.win;
-      ctx.fillRect(Math.floor(x) + 52, 80, 96, 60);
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
-      ctx.fillRect(Math.floor(x) + 58, 86, 16, 48);
-    }
-
-    // Pixel Floor
-    ctx.fillStyle = st.floor1;
-    ctx.fillRect(0, GROUND_Y, W, 14);
-    ctx.fillStyle = st.floor2;
-    ctx.fillRect(0, GROUND_Y + 14, W, H - GROUND_Y - 14);
-
-    const tileStep = 40;
-    const tileOff = -(scrollX % tileStep);
-    ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    for (let tx = tileOff; tx < W; tx += tileStep) {
-      ctx.fillRect(Math.floor(tx), GROUND_Y + 4, 20, 4);
-    }
-
-    // Items
-    items.forEach((it) => {
-      const spr = it.kind === 'memo' ? SPRITES.memo : it.kind === 'snack' ? SPRITES.snack : SPRITES.coffee;
-      ctx.drawImage(spr, Math.floor(it.x), Math.floor(it.y));
-    });
-
-    // Obstacles
-    obstacles.forEach((ob) => {
-      const ox = Math.floor(ob.x);
-      if (ob.kind === 'low') {
-        ctx.drawImage(SPRITES.folderLow, ox, Math.floor(ob.y));
-      } else if (ob.kind === 'tall') {
-        ctx.drawImage(SPRITES.folderLow, ox, Math.floor(ob.y + 40));
-        ctx.drawImage(SPRITES.folderLow, ox, Math.floor(ob.y));
-      } else if (ob.kind === 'sign') {
-        // Hanging ropes from top
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(ox + 16, 0, 4, ob.h - 68);
-        ctx.fillRect(ox + ob.w - 20, 0, 4, ob.h - 68);
-
-        // Red & Gold Pixel Sign Box
-        const sy = ob.h - 68;
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(ox, sy, ob.w, 68);
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(ox + 2, sy + 2, ob.w - 4, 64);
-
-        ctx.fillStyle = '#fef08a';
-        ctx.font = 'bold 11px Prompt, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('เอกสาร', ox + ob.w / 2, sy + 28);
-        ctx.fillText('ด่วนที่สุด!', ox + ob.w / 2, sy + 48);
-        ctx.textAlign = 'left';
-      }
-    });
-
-    // Player Sprite
-    if (!(invulnTime > 0 && Math.floor(invulnTime * 16) % 2 === 0)) {
-      const px = Math.floor(player.x);
-      const py = Math.floor(player.y);
-
-      if (turboTime > 0) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.32)';
-        ctx.fillRect(px - 6, py - (player.sliding ? 34 : 64), 60, player.sliding ? 38 : 68);
-      }
-
-      if (player.sliding) {
-        ctx.drawImage(SPRITES.slide, px, py - SPRITES.slide.height);
-      } else if (player.y < GROUND_Y - 2) {
-        if (player.jumps === 2) {
-          ctx.save();
-          ctx.translate(px + 24, py - 30);
-          player.spin += 0.35;
-          ctx.rotate(player.spin);
-          ctx.drawImage(SPRITES.jump, -24, -30);
-          ctx.restore();
         } else {
-          ctx.drawImage(SPRITES.jump, px, py - SPRITES.jump.height);
+            // Pattern E: คอมโบต่อเนื่อง (สไลด์หลบป้าย -> แล้วกระโดดข้ามแฟ้มด่วนทันที!)
+            const len = 660;
+            game.groundSegments.push({ x: startX, w: len + 120 });
+
+            game.obstacles.push({
+                type: 'overhead_banner',
+                x: startX + 90,
+                y: gY - 175,
+                w: 150,
+                h: 126,
+                smashed: false
+            });
+            game.items.push({ x: startX + 120, y: gY - 34, w: 30, h: 30, type: 'memo', collected: false });
+            game.items.push({ x: startX + 175, y: gY - 34, w: 30, h: 30, type: 'memo', collected: false });
+
+            game.obstacles.push({
+                type: 'folder_stack',
+                x: startX + 380,
+                y: gY - 48,
+                w: 44,
+                h: 48,
+                smashed: false
+            });
+            game.items.push({ x: startX + 390, y: gY - 135, w: 32, h: 32, type: 'tray', collected: false });
+
+            game.nextSpawnX = startX + len;
         }
-      } else {
-        player.spin = 0;
-        const frame = Math.floor(player.anim * 12) % 2 === 0 ? SPRITES.run1 : SPRITES.run2;
-        ctx.drawImage(frame, px, py - frame.height);
-      }
     }
 
-    // Particles & Popups
-    particles.forEach((p) => {
-      ctx.fillStyle = p.color;
-      ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.sz, p.sz);
-    });
-
-    popups.forEach((ft) => {
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 12px Prompt, sans-serif';
-      ctx.fillText(ft.text, Math.floor(ft.x) + 1, Math.floor(ft.y) + 1);
-      ctx.fillStyle = ft.color;
-      ctx.fillText(ft.text, Math.floor(ft.x), Math.floor(ft.y));
-    });
-  }
-
-  function updateGame(dt) {
-    const mult = turboTime > 0 ? 1.65 : 1.0;
-    const speed = (295 + Math.min(220, score * 0.015)) * mult;
-
-    scrollX += speed * dt;
-    score += Math.floor(speed * dt * 0.08);
-
-    // Stage Check
-    let nextStage = 0;
-    for (let i = STAGES.length - 1; i >= 0; i--) {
-      if (score >= STAGES[i].minScore) {
-        nextStage = i;
-        break;
-      }
-    }
-    if (nextStage !== stageIdx) {
-      stageIdx = nextStage;
-      hudStage.textContent = STAGES[stageIdx].name;
-      energy = Math.min(100, energy + 15);
-      playTone('snack');
-      addPopup(player.x, player.y - 75, 'ผ่านด่าน! +15% พลัง', '#fde047');
+    function addFloatingText(x, y, text, color = '#fbbf24') {
+        game.floatingTexts.push({ x, y, text, color, life: 1.0, vy: -1.6 });
     }
 
-    // Energy & Timers
-    if (turboTime > 0) {
-      turboTime -= dt;
-    } else {
-      energy -= 3.5 * dt;
-    }
-    if (invulnTime > 0) invulnTime -= dt;
-
-    if (energy <= 0) {
-      energy = 0;
-      finishGame();
-      return;
-    }
-
-    // Player Vertical Physics
-    player.vy += 1720 * dt;
-    player.y += player.vy * dt;
-    if (player.y >= GROUND_Y) {
-      player.y = GROUND_Y;
-      player.vy = 0;
-      player.jumps = 0;
-    }
-    player.anim += dt * mult;
-
-    // Spawners
-    obsTimer -= dt * mult;
-    if (obsTimer <= 0) {
-      spawnWave();
-      obsTimer = Math.max(0.95, 1.65 - score * 0.00004) + Math.random() * 0.45;
-    }
-
-    bonusTimer -= dt;
-    if (bonusTimer <= 0) {
-      spawnBonus();
-      bonusTimer = 2.6 + Math.random() * 1.4;
-    }
-
-    // Player Hitbox
-    const hitH = player.sliding ? 24 : 52;
-    const hitW = player.sliding ? 42 : 30;
-    const hitX = player.x + 6;
-    const hitY = player.y - hitH;
-
-    // Obstacles Collision
-    for (let i = obstacles.length - 1; i >= 0; i--) {
-      const ob = obstacles[i];
-      ob.x -= speed * dt;
-
-      const obTop = ob.kind === 'sign' ? 0 : ob.y;
-      const obBot = ob.kind === 'sign' ? ob.h : ob.y + ob.h;
-
-      if (hitX < ob.x + ob.w - 4 && hitX + hitW > ob.x + 4 && hitY < obBot - 3 && hitY + hitH > obTop + 3) {
-        if (turboTime > 0) {
-          score += 250;
-          playTone('memo');
-          addParticles(ob.x + 20, obBot - 20, '#fde047', 10);
-          addPopup(ob.x, obBot - 30, 'ชนกระเด็น! +250', '#38bdf8');
-          obstacles.splice(i, 1);
-          continue;
-        } else if (invulnTime <= 0) {
-          energy = Math.max(0, energy - 18);
-          invulnTime = 1.1;
-          playTone('hit');
-          addParticles(player.x + 20, player.y - 25, '#ef4444', 10);
-          addPopup(player.x, player.y - 70, '-18% พลังงาน!', '#fca5a5');
+    function spawnPixelParticles(x, y, color, count = 10) {
+        for (let i = 0; i < count; i++) {
+            game.particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 7,
+                vy: (Math.random() - 0.85) * 7,
+                size: 4 + Math.floor(Math.random() * 4),
+                color,
+                life: 1.0
+            });
         }
-      }
-
-      if (ob.x + ob.w < -40) obstacles.splice(i, 1);
     }
 
-    // Items Collection
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i];
-      if (turboTime > 0) {
-        const dx = (player.x + 20) - it.x;
-        const dy = (player.y - 28) - it.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 240) {
-          it.x += (dx / (dist || 1)) * 620 * dt;
-          it.y += (dy / (dist || 1)) * 620 * dt;
+    function addScore(basePoints, popupX, popupY, label = '') {
+        const mult = game.x2Timer > 0 ? 2 : 1;
+        const pts = basePoints * mult;
+        game.score += pts;
+        addFloatingText(popupX, popupY, `${label}+${pts}${mult > 1 ? ' x2!' : ''}`, mult > 1 ? '#fb7185' : '#fde047');
+        updateHUD();
+
+        if (game.score - lastSyncedScore >= 300) {
+            lastSyncedScore = game.score;
+            syncScoreToCloud(game.score, game.stageNumber, `กำลังวิ่ง STAGE ${game.stageNumber}`);
+        }
+    }
+
+    function updateHUD() {
+        document.getElementById('hud-score').textContent = String(game.score).padStart(5, '0');
+        document.getElementById('hud-level').textContent = game.stageNumber;
+        document.getElementById('hud-player-name').textContent = playerName;
+
+        const energyPct = Math.max(0, Math.min(100, (game.energy / game.maxEnergy) * 100));
+        const barEl = document.getElementById('energy-bar-fill');
+        barEl.style.width = `${energyPct}%`;
+        if (energyPct > 50) barEl.className = 'h-full bg-emerald-400 transition-all duration-75';
+        else if (energyPct > 25) barEl.className = 'h-full bg-amber-400 transition-all duration-75';
+        else barEl.className = 'h-full bg-rose-500 animate-pulse transition-all duration-75';
+
+        const blastWrap = document.getElementById('badge-blast-wrap');
+        if (game.blastTimer > 0) {
+            blastWrap.classList.remove('hidden');
+            document.getElementById('blast-progress-bar').style.width = `${Math.min(100, (game.blastTimer / 6) * 100)}%`;
         } else {
-          it.x -= speed * dt;
+            blastWrap.classList.add('hidden');
         }
-      } else {
-        it.x -= speed * dt;
-      }
 
-      if (hitX < it.x + it.w && hitX + hitW > it.x && hitY < it.y + it.h && hitY + hitH > it.y) {
-        if (it.kind === 'memo') {
-          score += 100;
-          playTone('memo');
-          addParticles(it.x + 12, it.y + 12, '#fde047', 4);
-        } else if (it.kind === 'snack') {
-          score += 300;
-          energy = Math.min(100, energy + 22);
-          playTone('snack');
-          addPopup(it.x, it.y - 8, 'ขนมเบรก +22%', '#f472b6');
-          addParticles(it.x + 14, it.y + 14, '#f472b6', 8);
-        } else if (it.kind === 'coffee') {
-          score += 500;
-          turboTime = 4.5;
-          playTone('turbo');
-          addPopup(it.x, it.y - 12, 'กาแฟเทอร์โบ!!', '#38bdf8');
-          addParticles(it.x + 14, it.y + 14, '#38bdf8', 12);
+        const x2Wrap = document.getElementById('badge-x2-wrap');
+        if (game.x2Timer > 0) {
+            x2Wrap.classList.remove('hidden');
+            document.getElementById('x2-progress-bar').style.width = `${Math.min(100, (game.x2Timer / 10) * 100)}%`;
+        } else {
+            x2Wrap.classList.add('hidden');
         }
-        items.splice(i, 1);
-        continue;
-      }
-
-      if (it.x + it.w < -40) items.splice(i, 1);
     }
 
-    // Particles & Popups
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
-      if (p.life <= 0) particles.splice(i, 1);
+    function handleObstacleHit(obs) {
+        if (game.blastTimer > 0) {
+            // โหมดกาแฟเย็นเทอร์โบ: พุ่งชนสิ่งกีดขวางกระเด็นและได้โบนัส!
+            obs.smashed = true;
+            sfx.smashObstacle();
+            spawnPixelParticles(obs.x + obs.w / 2, obs.y + obs.h / 2, '#fbbf24', 16);
+            addScore(150, obs.x, obs.y, 'ชนทะลุงานด่วน! ');
+            return;
+        }
+
+        if (player.invulnTimer > 0) return;
+
+        sfx.hurt();
+        player.invulnTimer = 1.6;
+        game.energy = Math.max(0, game.energy - 18);
+        spawnPixelParticles(player.x + 24, player.y + 38, '#ef4444', 16);
+        addFloatingText(player.x + 24, player.y - 10, 'สะดุดงานด่วน! -18 พลังงาน', '#f87171');
+        updateHUD();
     }
-    for (let i = popups.length - 1; i >= 0; i--) {
-      const ft = popups[i];
-      ft.y -= 34 * dt;
-      ft.life -= dt;
-      if (ft.life <= 0) popups.splice(i, 1);
+
+    function rectOverlap(x1, y1, w1, h1, x2, y2, w2, h2) {
+        return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
     }
 
-    // HUD Refresh
-    energyFill.style.width = `${Math.max(0, energy)}%`;
-    hudScore.textContent = score.toLocaleString();
-    if (currentTopScore > 0 && score > currentTopScore) {
-      hudTarget.textContent = '👑 สถิติใหม่อันดับ 1!';
+    function endRun(reasonTitle) {
+        game.running = false;
+        player.isSliding = false;
+        sfx.stageClear();
+
+        const distMeters = Math.floor(game.distance / 18);
+        syncScoreToCloud(game.score, game.stageNumber, `ทำสถิติ ${game.score.toLocaleString()} คะแนน`);
+
+        document.getElementById('result-title').textContent = reasonTitle;
+        document.getElementById('result-subtitle').textContent = "ยอดเยี่ยมมาก! บันทึกสถิติขึ้นทำเนียบข้าราชการดีเด่นเรียบร้อย";
+        document.getElementById('result-score').textContent = game.score.toLocaleString();
+        document.getElementById('result-bonus-text').textContent = `ระยะทางวิ่ง: ${distMeters} เมตร • ด่านสูงสุด: STAGE ${game.stageNumber}`;
+
+        const nextBtn = document.getElementById('btn-next-action');
+        nextBtn.textContent = "วิ่งรอบใหม่ ▶";
+        nextBtn.onclick = () => startNewGame();
+
+        document.getElementById('result-modal').classList.remove('hidden');
     }
-  }
 
-  function loop(ts) {
-    if (!gameRunning) return;
-    const dt = Math.min((ts - lastTs) / 1000, 0.05);
-    lastTs = ts;
-    updateGame(dt);
-    drawScene();
-    if (gameRunning) rafId = requestAnimationFrame(loop);
-  }
+    function updateGame(dt) {
+        if (!game.running) return;
+        game.frameCount++;
 
-  // ===== 7. SCREEN NAVIGATION & TABS =====
-  function startNewGame() {
-    const name = playerNameInput.value.trim() || 'นักวิ่งชุดกากี';
-    localStorage.setItem(KEYS.NAME, name);
+        // พลังงานค่อยๆ ลดลงตามสไตล์ Cookie Run
+        game.energy = Math.max(0, game.energy - dt * 3.1);
+        if (game.frameCount % 6 === 0) updateHUD();
 
-    score = 0;
-    energy = 100;
-    stageIdx = 0;
-    turboTime = 0;
-    invulnTime = 0;
-    obsTimer = 0.7;
-    bonusTimer = 1.4;
+        if (game.energy <= 0) {
+            endRun("หมดพลังงานแล้ว! ☕");
+            return;
+        }
 
-    player.x = W < 420 ? 34 : 68;
-    player.y = GROUND_Y;
-    player.vy = 0;
-    player.jumps = 0;
-    player.sliding = false;
+        if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+        if (game.stageBannerTimer > 0) game.stageBannerTimer = Math.max(0, game.stageBannerTimer - dt);
 
-    obstacles = [];
-    items = [];
-    particles = [];
-    popups = [];
+        if (game.blastTimer > 0) {
+            game.blastTimer = Math.max(0, game.blastTimer - dt);
+            if (game.frameCount % 6 === 0) updateHUD();
+        }
+        if (game.x2Timer > 0) {
+            game.x2Timer = Math.max(0, game.x2Timer - dt);
+            if (game.frameCount % 6 === 0) updateHUD();
+        }
 
-    hudStage.textContent = STAGES[0].name;
-    hudScore.textContent = '0';
-    energyFill.style.width = '100%';
+        // ความเร็ววิ่งอัตโนมัติเพิ่มขึ้นตามด่าน และพุ่งทะยานเมื่อดื่มกาแฟเทอร์โบ
+        const stageSpeedBonus = Math.min(3.5, (game.stageNumber - 1) * 0.75);
+        const runSpeed = (player.baseSpeed + stageSpeedBonus) * (game.blastTimer > 0 ? 1.45 : 1.0);
 
-    homeScreen.classList.add('hidden');
-    gameoverScreen.classList.add('hidden');
-    hud.style.display = 'flex';
-    touchControls.style.display = 'flex';
+        player.x += runSpeed;
+        game.distance += runSpeed;
+        game.cameraX = player.x - Math.min(140, canvasWidth * 0.22);
 
-    gameRunning = true;
-    lastTs = performance.now();
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(loop);
-  }
+        // เปลี่ยนด่านแบบไร้รอยต่อ (Stage 1 -> Stage 2 -> Stage 3 -> Stage 4+)
+        if (game.distance >= game.nextStageAt) {
+            game.stageNumber++;
+            game.nextStageAt += 3800;
+            const cfg = LEVELS_CONFIG[(game.stageNumber - 1) % LEVELS_CONFIG.length];
+            game.stageBannerText = `STAGE ${game.stageNumber}: ${cfg.name.split(': ')[1]}`;
+            game.stageBannerTimer = 2.6;
+            game.energy = Math.min(game.maxEnergy, game.energy + 15);
+            sfx.stageClear();
+            addFloatingText(player.x + 40, player.y - 30, 'STAGE UP! +15 พลังงาน', '#34d399');
+            syncScoreToCloud(game.score, game.stageNumber, `เข้าสู่ STAGE ${game.stageNumber}`);
+        }
 
-  async function finishGame() {
-    gameRunning = false;
-    if (rafId) cancelAnimationFrame(rafId);
-    player.sliding = false;
+        // เติมฉากและสิ่งกีดขวางล่วงหน้า
+        while (game.nextSpawnX < game.cameraX + canvasWidth + 900) {
+            spawnCookieRunPattern();
+        }
 
-    hud.style.display = 'none';
-    touchControls.style.display = 'none';
+        // แรงโน้มถ่วงและสถานะสไลด์
+        player.vy += 0.65;
+        if (player.vy > 16) player.vy = 16;
 
-    const name = playerNameInput.value.trim() || 'นักวิ่งชุดกากี';
-    const stageShort = `ด่าน ${stageIdx + 1}`;
+        const prevBottom = player.y + 76;
+        player.y += player.vy;
+        player.grounded = false;
 
-    document.getElementById('go-detail').textContent = `ผู้เล่น: ${name} | ไปถึง: ${STAGES[stageIdx].name}`;
-    document.getElementById('go-score').textContent = score.toLocaleString();
-    document.getElementById('go-status').textContent = 'กำลังส่งคะแนนขึ้น Dashboard...';
-    gameoverScreen.classList.remove('hidden');
+        if (player.spinAngle > 0) {
+            player.spinAngle = Math.max(0, player.spinAngle - dt * 18);
+        }
 
-    const statusMsg = await pushScoreOnline({
-      name,
-      score,
-      stage: stageShort,
-      timestamp: new Date().toISOString()
+        // ตรวจการยืนบนพื้น
+        for (const seg of game.groundSegments) {
+            if (player.x + 36 > seg.x && player.x + 12 < seg.x + seg.w) {
+                if (player.vy >= 0 && prevBottom <= game.groundY + 16 && player.y + 76 >= game.groundY) {
+                    player.y = game.groundY - 76;
+                    player.vy = 0;
+                    player.grounded = true;
+                    player.jumpCount = 0;
+                    player.spinAngle = 0;
+                }
+            }
+        }
+
+        // อัปเดตสถานะสไลด์เมื่อแตะพื้น
+        player.isSliding = keys.slide && player.grounded;
+
+        // ตกหลุม -> เสียพลังงานและดีดตัวขึ้นอัตโนมัติ (Cookie Run Rescue)
+        if (player.y > canvasHeight + 60) {
+            sfx.hurt();
+            game.energy = Math.max(0, game.energy - 20);
+            player.invulnTimer = 1.6;
+            player.y = game.groundY - 180;
+            player.vy = -8;
+            player.jumpCount = 1;
+            addFloatingText(player.x + 24, game.groundY - 120, 'ตกหลุม! -20 พลังงาน', '#f87171');
+            updateHUD();
+        }
+
+        // เก็บภาพติดตา (Afterimage) ตอนใช้กาแฟเทอร์โบ
+        if (game.blastTimer > 0 && game.frameCount % 2 === 0) {
+            player.trail.push({ x: player.x, y: player.y, sliding: player.isSliding, life: 0.55 });
+        }
+        player.trail.forEach(t => t.life -= dt * 2.5);
+        player.trail = player.trail.filter(t => t.life > 0);
+
+        // คำนวณ Hitbox จริงของตัวละคร (เมื่อสไลด์จะเตี้ยลงเหลือ 38px)
+        const hbX = player.x + 8;
+        const hbY = player.isSliding ? (player.y + 38) : (player.y + 8);
+        const hbW = player.isSliding ? 46 : 32;
+        const hbH = player.isSliding ? 38 : 66;
+
+        // เก็บไอเทม + ระบบแม่เหล็กดูดไอเทมตอนใช้กาแฟเทอร์โบ
+        for (const item of game.items) {
+            if (item.collected) continue;
+
+            if (game.blastTimer > 0) {
+                const dx = (player.x + 24) - (item.x + 15);
+                const dy = (player.y + 38) - (item.y + 15);
+                const dist = Math.hypot(dx, dy);
+                if (dist < 280 && dist > 1) {
+                    item.x += (dx / dist) * 14;
+                    item.y += (dy / dist) * 14;
+                }
+            }
+
+            if (rectOverlap(hbX - 4, hbY - 4, hbW + 8, hbH + 8, item.x, item.y, item.w, item.h)) {
+                item.collected = true;
+                spawnPixelParticles(item.x + 15, item.y + 15, '#fde047', 8);
+
+                if (item.type === 'memo') {
+                    sfx.collectCoin(1);
+                    addScore(100, item.x, item.y, 'บันทึก ');
+                } else if (item.type === 'av') {
+                    sfx.collectCoin(2);
+                    addScore(200, item.x, item.y, 'โสตฯ ');
+                } else if (item.type === 'tray') {
+                    sfx.collectCoin(3);
+                    addScore(300, item.x, item.y, 'พานพุ่ม ');
+                } else if (item.type === 'snack') {
+                    sfx.heal();
+                    game.energy = Math.min(game.maxEnergy, game.energy + 25);
+                    addScore(150, item.x, item.y, 'ขนมเบรก +25% พลัง! ');
+                } else if (item.type === 'coffee') {
+                    sfx.powerUp();
+                    game.blastTimer = 6.0;
+                    addScore(200, item.x, item.y, 'กาแฟเทอร์โบ! ');
+                } else if (item.type === 'stamp') {
+                    sfx.powerUp();
+                    game.x2Timer = 10.0;
+                    addScore(200, item.x, item.y, 'ตราอนุมัติ x2! ');
+                }
+            }
+        }
+
+        // ชนสิ่งกีดขวาง
+        for (const obs of game.obstacles) {
+            if (obs.smashed) continue;
+            if (rectOverlap(hbX, hbY, hbW, hbH, obs.x + 6, obs.y + 6, obs.w - 12, obs.h - 10)) {
+                handleObstacleHit(obs);
+            }
+        }
+
+        // ล้างออบเจกต์ที่เลยจอไปด้านหลังแล้ว
+        const cleanupX = game.cameraX - 400;
+        game.groundSegments = game.groundSegments.filter(s => s.x + s.w > cleanupX);
+        game.items = game.items.filter(i => !i.collected && i.x + i.w > cleanupX);
+        game.obstacles = game.obstacles.filter(o => !o.smashed && o.x + o.w > cleanupX);
+
+        // อนุภาค & ตัวเลขลอย
+        game.particles.forEach(pt => {
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.vy += 0.25;
+            pt.life -= dt * 1.8;
+        });
+        game.particles = game.particles.filter(pt => pt.life > 0);
+
+        game.floatingTexts.forEach(ft => {
+            ft.y += ft.vy;
+            ft.life -= dt * 1.1;
+        });
+        game.floatingTexts = game.floatingTexts.filter(ft => ft.life > 0);
+    }
+
+    // =========================================================================
+    // 6. 16-BIT PIXEL ART RENDERER
+    // =========================================================================
+    function mixHex(c1, c2, ratio) {
+        const hex = c => parseInt(c.slice(1), 16);
+        const r1 = (hex(c1) >> 16) & 255, g1 = (hex(c1) >> 8) & 255, b1 = hex(c1) & 255;
+        const r2 = (hex(c2) >> 16) & 255, g2 = (hex(c2) >> 8) & 255, b2 = hex(c2) & 255;
+        const r = Math.round(r1 + (r2 - r1) * ratio);
+        const g = Math.round(g1 + (g2 - g1) * ratio);
+        const b = Math.round(b1 + (b2 - b1) * ratio);
+        return `rgb(${r},${g},${b})`;
+    }
+
+    function renderBackground(cfg) {
+        const bands = 6;
+        const bandH = Math.ceil(canvasHeight / bands);
+        for (let i = 0; i < bands; i++) {
+            ctx.fillStyle = i < 2 ? cfg.skyTop : i < 4 ? mixHex(cfg.skyTop, cfg.skyBottom, 0.5) : cfg.skyBottom;
+            ctx.fillRect(0, i * bandH, canvasWidth, bandH);
+            if (i > 0) {
+                ctx.fillStyle = cfg.skyTop;
+                for (let dx = (i % 2) * 4; dx < canvasWidth; dx += 8) {
+                    ctx.fillRect(dx, i * bandH, 4, 4);
+                }
+            }
+        }
+
+        const px = Math.floor(game.cameraX * 0.35);
+
+        if (cfg.theme === 'wood_hall') {
+            for (let x = -(px % 240); x < canvasWidth; x += 240) {
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(x + 12, 48, 160, game.groundY - 48);
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(x + 20, 56, 144, game.groundY - 64);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(x + 56, 92, 72, 52);
+                ctx.fillStyle = '#fef3c7';
+                ctx.fillRect(x + 60, 96, 64, 44);
+            }
+        } else if (cfg.theme === 'auditorium') {
+            for (let x = -(px % 280); x < canvasWidth; x += 280) {
+                ctx.fillStyle = '#7f1d1d';
+                ctx.fillRect(x, 0, 80, game.groundY);
+                ctx.fillStyle = '#991b1b';
+                ctx.fillRect(x + 16, 0, 16, game.groundY);
+                ctx.fillRect(x + 48, 0, 16, game.groundY);
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(x + 100, 68, 150, 96);
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fillRect(x + 106, 74, 138, 84);
+            }
+        } else {
+            ctx.fillStyle = '#ffffff';
+            for (let x = 80 - (Math.floor(px * 0.4) % 400); x < canvasWidth; x += 400) {
+                ctx.fillRect(x + 16, 76, 64, 16);
+                ctx.fillRect(x + 8, 84, 80, 16);
+            }
+            for (let x = 40 - (px % 560); x < canvasWidth; x += 560) {
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(x + 30, game.groundY - 120, 220, 120);
+                ctx.fillStyle = '#b45309';
+                ctx.beginPath();
+                ctx.moveTo(x + 10, game.groundY - 120);
+                ctx.lineTo(x + 140, game.groundY - 175);
+                ctx.lineTo(x + 270, game.groundY - 120);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // แบนเนอร์แจ้งเปลี่ยนด่านกลางจอ
+        if (game.stageBannerTimer > 0) {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(canvasWidth / 2 - 190, 118, 380, 42);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(canvasWidth / 2 - 190, 118, 380, 42);
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 16px "Chakra Petch", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(game.stageBannerText, canvasWidth / 2, 144);
+        }
+    }
+
+    function renderGame() {
+        const cfg = LEVELS_CONFIG[(game.stageNumber - 1) % LEVELS_CONFIG.length];
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+        ctx.imageSmoothingEnabled = false;
+
+        renderBackground(cfg);
+
+        ctx.save();
+        ctx.translate(-Math.floor(game.cameraX), 0);
+
+        // 1. วาดพื้นวิ่งต่อเนื่อง
+        for (const seg of game.groundSegments) {
+            if (seg.x + seg.w < game.cameraX - 60 || seg.x > game.cameraX + canvasWidth + 60) continue;
+            ctx.fillStyle = cfg.groundMain;
+            ctx.fillRect(seg.x, game.groundY, seg.w, 120);
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            for (let tx = Math.floor(seg.x / 32) * 32; tx < seg.x + seg.w; tx += 32) {
+                ctx.fillRect(tx, game.groundY + 18, 2, 102);
+                ctx.fillRect(tx, game.groundY + 44, 32, 2);
+            }
+            ctx.fillStyle = cfg.groundTop;
+            ctx.fillRect(seg.x, game.groundY, seg.w, 16);
+            ctx.fillStyle = cfg.groundTrim;
+            ctx.fillRect(seg.x, game.groundY, seg.w, 4);
+        }
+
+        // 2. วาดไอเทมแนว Cookie Run
+        for (const item of game.items) {
+            if (item.collected) continue;
+            if (item.x + item.w < game.cameraX - 60 || item.x > game.cameraX + canvasWidth + 60) continue;
+
+            const bob = Math.round(Math.sin(game.frameCount * 0.12 + item.x * 0.02) * 3);
+            let sprite = BAKED.memo;
+            if (item.type === 'av') sprite = BAKED.av;
+            else if (item.type === 'tray') sprite = BAKED.tray;
+            else if (item.type === 'snack') sprite = BAKED.snack;
+            else if (item.type === 'coffee') sprite = BAKED.coffee;
+            else if (item.type === 'stamp') sprite = BAKED.stamp;
+
+            ctx.drawImage(sprite, Math.floor(item.x), Math.floor(item.y + bob), item.w, item.h);
+        }
+
+        // 3. วาดสิ่งกีดขวาง (ป้ายแขวนสไลด์หลบ / กองแฟ้มด่วน 1-2 ชั้น / สายไฟ)
+        for (const obs of game.obstacles) {
+            if (obs.smashed) continue;
+            if (obs.x + obs.w < game.cameraX - 60 || obs.x > game.cameraX + canvasWidth + 60) continue;
+
+            if (obs.type === 'overhead_banner') {
+                // เสาแขวนด้านบน + ป้าย "เอกสารด่วนที่สุด! (SLIDE)"
+                ctx.fillStyle = '#475569';
+                ctx.fillRect(obs.x + 12, 0, 6, obs.y);
+                ctx.fillRect(obs.x + obs.w - 18, 0, 6, obs.y);
+
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(obs.x - 2, obs.y - 2, obs.w + 4, obs.h + 4);
+                ctx.fillStyle = '#991b1b';
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(obs.x, obs.y + obs.h - 10, obs.w, 10);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px "Chakra Petch", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('เอกสารด่วนที่สุด!', obs.x + obs.w / 2, obs.y + 52);
+                ctx.fillStyle = '#fde047';
+                ctx.font = 'bold 12px "Chakra Petch", sans-serif';
+                ctx.fillText('▼ กด SLIDE ก้มหลบ ▼', obs.x + obs.w / 2, obs.y + 82);
+            } else if (obs.type === 'folder_stack') {
+                const sprite = (Math.floor(game.frameCount / 10) % 2 === 0) ? BAKED.folder1 : BAKED.folder2;
+                ctx.drawImage(sprite, Math.floor(obs.x), Math.floor(obs.y), obs.w, obs.h);
+            } else if (obs.type === 'tall_folder') {
+                const sprite = (Math.floor(game.frameCount / 10) % 2 === 0) ? BAKED.folder1 : BAKED.folder2;
+                ctx.drawImage(sprite, Math.floor(obs.x), Math.floor(obs.y + 46), obs.w, 46);
+                ctx.drawImage(sprite, Math.floor(obs.x), Math.floor(obs.y), obs.w, 46);
+            } else if (obs.type === 'cables') {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(obs.x, obs.y + 24, obs.w, 22);
+                ctx.fillStyle = '#dc2626';
+                ctx.fillRect(obs.x + 6, obs.y + 18, 32, 12);
+                if (Math.floor(game.frameCount / 5) % 2 === 0) {
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillRect(obs.x + 10, obs.y + 6, 8, 8);
+                    ctx.fillRect(obs.x + 26, obs.y + 8, 8, 8);
+                }
+            }
+        }
+
+        // 4. วาดภาพติดตาและตัวละครหลัก ข้าราชการสาว
+        for (const tr of player.trail) {
+            ctx.globalAlpha = tr.life * 0.35;
+            if (tr.sliding) {
+                ctx.drawImage(BAKED.heroSlideR, Math.floor(tr.x - 10), Math.floor(tr.y + 34), 72, 42);
+            } else {
+                ctx.drawImage(BAKED.heroRun1R, Math.floor(tr.x), Math.floor(tr.y), 48, 76);
+            }
+        }
+        ctx.globalAlpha = 1;
+
+        if (!(player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0)) {
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.fillRect(Math.floor(player.x + 8), Math.floor(game.groundY - 2), player.isSliding ? 54 : 32, 4);
+
+            if (player.isSliding) {
+                ctx.drawImage(BAKED.heroSlideR, Math.floor(player.x - 10), Math.floor(player.y + 34), 72, 42);
+            } else if (player.spinAngle > 0) {
+                // หมุนตัวกลางอากาศตอน Double Jump!
+                ctx.save();
+                ctx.translate(Math.floor(player.x + 24), Math.floor(player.y + 38));
+                ctx.rotate(-player.spinAngle);
+                ctx.drawImage(BAKED.heroJumpR, -24, -38, 48, 76);
+                ctx.restore();
+            } else {
+                let heroSprite = BAKED.heroRun1R;
+                if (!player.grounded) {
+                    heroSprite = BAKED.heroJumpR;
+                } else {
+                    const runFrame = Math.floor(game.frameCount / 6) % 2;
+                    heroSprite = runFrame === 0 ? BAKED.heroRun1R : BAKED.heroRun2R;
+                }
+                ctx.drawImage(heroSprite, Math.floor(player.x), Math.floor(player.y), 48, 76);
+            }
+
+            // ออร่ากาแฟเทอร์โบพุ่งทะยาน
+            if (game.blastTimer > 0) {
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(Math.floor(player.x - 4), Math.floor(player.isSliding ? player.y + 32 : player.y - 4), player.isSliding ? 64 : 56, player.isSliding ? 44 : 82);
+            }
+        }
+
+        // 5. วาดอนุภาค & ข้อความคะแนนลอย
+        for (const pt of game.particles) {
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(Math.floor(pt.x), Math.floor(pt.y), pt.size, pt.size);
+        }
+        ctx.globalAlpha = 1;
+
+        for (const ft of game.floatingTexts) {
+            ctx.globalAlpha = Math.max(0, ft.life);
+            ctx.font = 'bold 15px "Chakra Petch", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#090d16';
+            ctx.fillText(ft.text, Math.floor(ft.x + 2), Math.floor(ft.y + 2));
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, Math.floor(ft.x), Math.floor(ft.y));
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+    }
+
+    let lastTime = performance.now();
+    function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        updateGame(dt);
+        if (!document.getElementById('hud-overlay').classList.contains('hidden')) {
+            renderGame();
+        }
+        requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 7. UI, MULTI-TOUCH CONTROLS & KEYBOARD BINDINGS
+    // =========================================================================
+    const startScreen = document.getElementById('start-screen');
+    const hudOverlay = document.getElementById('hud-overlay');
+    const mobileControls = document.getElementById('mobile-controls');
+    const resultModal = document.getElementById('result-modal');
+    const leaderboardModal = document.getElementById('leaderboard-modal');
+    let showTouchControls = true;
+
+    function returnToHomeScreen() {
+        game.running = false;
+        keys.jumpPressed = false;
+        keys.slide = false;
+        player.isSliding = false;
+        hudOverlay.classList.add('hidden');
+        mobileControls.classList.add('hidden');
+        resultModal.classList.add('hidden');
+        leaderboardModal.classList.add('hidden');
+        startScreen.classList.remove('hidden');
+        renderStartPreview();
+    }
+
+    function startNewGame() {
+        const rawName = nameInput.value.trim();
+        playerName = rawName || "ข้าราชการสาว";
+        nameInput.value = playerName;
+        try {
+            localStorage.setItem('thai_gov_pixel_player_name', playerName);
+        } catch (e) {}
+
+        lastSyncedScore = 0;
+        initRunner();
+
+        startScreen.classList.add('hidden');
+        resultModal.classList.add('hidden');
+        hudOverlay.classList.remove('hidden');
+        mobileControls.classList.toggle('hidden', !showTouchControls);
+
+        game.running = true;
+        sfx.startBGM();
+        syncScoreToCloud(0, 1, "กำลังวิ่ง STAGE 1");
+    }
+
+    document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+    document.getElementById('btn-start-leaderboard').addEventListener('click', () => leaderboardModal.classList.remove('hidden'));
+    document.getElementById('btn-open-leaderboard').addEventListener('click', () => leaderboardModal.classList.remove('hidden'));
+    document.getElementById('btn-result-leaderboard').addEventListener('click', () => leaderboardModal.classList.remove('hidden'));
+    document.getElementById('btn-close-leaderboard').addEventListener('click', () => leaderboardModal.classList.add('hidden'));
+    document.getElementById('btn-close-leaderboard-bottom').addEventListener('click', () => leaderboardModal.classList.add('hidden'));
+
+    document.getElementById('btn-home').addEventListener('click', returnToHomeScreen);
+    document.getElementById('btn-result-home').addEventListener('click', returnToHomeScreen);
+
+    document.getElementById('btn-toggle-controls').addEventListener('click', () => {
+        showTouchControls = !showTouchControls;
+        if (game.running) {
+            mobileControls.classList.toggle('hidden', !showTouchControls);
+        }
     });
-    document.getElementById('go-status').textContent = statusMsg;
-  }
 
-  function returnHome() {
-    gameRunning = false;
-    if (rafId) cancelAnimationFrame(rafId);
-    player.sliding = false;
+    document.getElementById('btn-toggle-bgm').addEventListener('click', () => {
+        sfx.bgmEnabled = !sfx.bgmEnabled;
+        document.getElementById('bgm-icon').textContent = sfx.bgmEnabled ? '🎵' : '🔇';
+    });
 
-    hud.style.display = 'none';
-    touchControls.style.display = 'none';
-    gameoverScreen.classList.add('hidden');
-    homeScreen.classList.remove('hidden');
+    document.getElementById('btn-toggle-scanline').addEventListener('click', () => {
+        document.getElementById('scanline-layer').classList.toggle('hidden');
+    });
 
-    drawScene();
-    syncRealtimeDashboard();
-  }
+    // Keyboard Support (Up/W/Space = Jump & Double Jump, Down/S = Slide)
+    window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+            if (!keys.jumpPressed) {
+                keys.jumpPressed = true;
+                triggerJump();
+            }
+            if (game.running) e.preventDefault();
+        }
+        if (['ArrowDown', 'KeyS'].includes(e.code)) {
+            keys.slide = true;
+            setSlide(true);
+            if (game.running) e.preventDefault();
+        }
+    });
 
-  // Mobile Tab Switcher
-  const tabPlay = document.getElementById('tab-play');
-  const tabDash = document.getElementById('tab-dash');
-  const panePlay = document.getElementById('pane-play');
-  const paneDash = document.getElementById('pane-dash');
+    window.addEventListener('keyup', (e) => {
+        if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+            keys.jumpPressed = false;
+        }
+        if (['ArrowDown', 'KeyS'].includes(e.code)) {
+            keys.slide = false;
+            setSlide(false);
+        }
+    });
 
-  tabPlay.addEventListener('click', () => {
-    tabPlay.classList.add('active');
-    tabDash.classList.remove('active');
-    panePlay.classList.remove('pane-hidden-mobile');
-    paneDash.classList.add('pane-hidden-mobile');
-  });
+    // Cookie Run Multi-Touch Virtual Buttons (Jump & Slide)
+    const btnJump = document.getElementById('touch-jump');
+    const pressJump = (e) => {
+        e.preventDefault();
+        btnJump.classList.add('active-press');
+        triggerJump();
+    };
+    const releaseJump = (e) => {
+        e.preventDefault();
+        btnJump.classList.remove('active-press');
+    };
+    btnJump.addEventListener('touchstart', pressJump, { passive: false });
+    btnJump.addEventListener('touchend', releaseJump, { passive: false });
+    btnJump.addEventListener('touchcancel', releaseJump, { passive: false });
+    btnJump.addEventListener('mousedown', pressJump);
+    btnJump.addEventListener('mouseup', releaseJump);
+    btnJump.addEventListener('mouseleave', releaseJump);
 
-  tabDash.addEventListener('click', () => {
-    tabDash.classList.add('active');
-    tabPlay.classList.remove('active');
-    paneDash.classList.remove('pane-hidden-mobile');
-    panePlay.classList.add('pane-hidden-mobile');
-    syncRealtimeDashboard();
-  });
+    const btnSlide = document.getElementById('touch-slide');
+    const pressSlide = (e) => {
+        e.preventDefault();
+        keys.slide = true;
+        setSlide(true);
+        btnSlide.classList.add('active-press');
+        sfx.init();
+    };
+    const releaseSlide = (e) => {
+        e.preventDefault();
+        keys.slide = false;
+        setSlide(false);
+        btnSlide.classList.remove('active-press');
+    };
+    btnSlide.addEventListener('touchstart', pressSlide, { passive: false });
+    btnSlide.addEventListener('touchend', releaseSlide, { passive: false });
+    btnSlide.addEventListener('touchcancel', releaseSlide, { passive: false });
+    btnSlide.addEventListener('mousedown', pressSlide);
+    btnSlide.addEventListener('mouseup', releaseSlide);
+    btnSlide.addEventListener('mouseleave', releaseSlide);
 
-  // Button Events
-  document.getElementById('btn-start').addEventListener('click', startNewGame);
-  document.getElementById('btn-restart').addEventListener('click', startNewGame);
-  document.getElementById('btn-hud-home').addEventListener('click', returnHome);
-  document.getElementById('btn-go-home').addEventListener('click', returnHome);
-
-  document.getElementById('btn-sfx').addEventListener('click', (e) => {
-    sfxOn = !sfxOn;
-    e.target.textContent = sfxOn ? '🔊' : '🔇';
-  });
-
-  document.getElementById('btn-ctrl-toggle').addEventListener('click', () => {
-    touchControls.classList.toggle('hidden');
-  });
-
-  document.getElementById('btn-sync-now').addEventListener('click', syncRealtimeDashboard);
-
-  // Settings Modal
-  document.getElementById('btn-settings').addEventListener('click', () => {
-    document.getElementById('input-cloud-url').value = cloudUrl;
-    configScreen.classList.remove('hidden');
-  });
-  document.getElementById('btn-close-url').addEventListener('click', () => {
-    configScreen.classList.add('hidden');
-  });
-  document.getElementById('btn-save-url').addEventListener('click', () => {
-    cloudUrl = document.getElementById('input-cloud-url').value.trim();
-    localStorage.setItem(KEYS.URL, cloudUrl);
-    configScreen.classList.add('hidden');
-    startRealtimeListener();
-  });
-
-  // Init
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-  startRealtimeListener();
-})();
+    window.addEventListener('load', () => {
+        initFirebase();
+        renderGuideIcons();
+        renderStartPreview();
+        requestAnimationFrame(gameLoop);
+    });
 </script>
 </body>
 </html>
